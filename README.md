@@ -20,8 +20,7 @@ On Windows you can also double-click **`start.bat`** (installs dependencies on t
 
 ```bash
 npm run pack         # unpacked app in release/win-unpacked (fast, for testing)
-npm run dist         # portable zip + lucianland ide's own setup exe in release/
-npm run setup        # rebuild only the setup exe from the portable zip
+npm run dist         # portable zip + setup exe (NSIS) in release/
 npm run zip:source   # release/lucianland-ide-source-<version>.zip
 ```
 

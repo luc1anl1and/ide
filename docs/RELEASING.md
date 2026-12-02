@@ -11,7 +11,7 @@ npm run dist            # release/lucianland-ide-Setup-<version>.exe + release/l
 npm run zip:source      # release/lucianland-ide-source-<version>.zip
 ```
 
-- **Installer**: lucianland ide's own setup (`installer/Setup.cs`, compiled by `scripts/build-setup.js` with the .NET Framework compiler that ships with Windows, so no SDK is needed). It is one exe: the setup program with the app zip appended as payload. Per-user (no admin), directory selectable, desktop and Start menu shortcuts, registers an uninstall entry and copies a small `Uninstall lucianland ide.exe` next to the app. User data (`%APPDATA%\lucianland ide`) is kept on uninstall unless the user ticks the box (or passes `/deletedata`). Silent flags: `/S`, `/D=dir`, `/nodesktop`, `/nostart`; the uninstaller takes `/uninstall /S [/deletedata]`. Test hook: `lucianland ide-Setup.exe /shot=out.png /page=welcome|working|done` renders a page to a PNG.
+- **Installer**: electron-builder's `nsis` target (settings in the `nsis` key of `package.json`). Per-user install (no admin), directory selectable, desktop and Start menu shortcuts, uninstall entry. User data (`%APPDATA%\lucianland-ide`) is kept on uninstall. Silent flags: `/S` and `/D=dir` (last argument); the uninstaller takes `/S`. The first build downloads NSIS into the electron-builder cache.
 - **Portable**: `zip` target of `win-unpacked`.
 - **Source zip**: `scripts/zip-source.js` is a dependency-free zip writer. It packs the repo under `lucianland-ide-<version>/` and skips `node_modules`, `release`, `dist`, `.git`, logs and local settings.
 - Builds are unsigned (`forceCodeSigning: false`). To sign, set `CSC_LINK` / `CSC_KEY_PASSWORD` in the environment.

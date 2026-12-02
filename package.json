@@ -35,8 +35,7 @@
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder --win zip && node scripts/build-setup.js",
-    "setup": "node scripts/build-setup.js",
+    "dist": "electron-builder --win",
     "zip:source": "node scripts/zip-source.js",
     "brand": "node scripts/gen-brand.js"
   },
@@ -98,11 +97,26 @@
     "win": {
       "icon": "src/renderer/assets/icon.ico",
       "target": [
-        { "target": "zip", "arch": ["x64"] }
+        { "target": "zip", "arch": ["x64"] },
+        { "target": "nsis", "arch": ["x64"] }
       ],
       "signAndEditExecutable": true,
       "artifactName": "lucianland-ide-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "lucianland-ide-Setup-${version}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "lucianland ide",
+      "uninstallDisplayName": "lucianland ide",
+      "installerIcon": "src/renderer/assets/icon.ico",
+      "uninstallerIcon": "src/renderer/assets/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
     }
-
   }
 }
