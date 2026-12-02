@@ -10,11 +10,11 @@
   const SNAP = (max, chars) => `(function(max,chars){
     var vis=function(e){var r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>0.02};
     var sel='a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=switch],[role=option],[role=radio],[onclick],[contenteditable=""],[contenteditable=true],[tabindex]:not([tabindex="-1"])';
-    document.querySelectorAll('[data-reva-ref]').forEach(function(e){e.removeAttribute('data-reva-ref')});
+    document.querySelectorAll('[data-ide-ref]').forEach(function(e){e.removeAttribute('data-ide-ref')});
     var all=[].slice.call(document.querySelectorAll(sel)).filter(vis);
     // keep outermost-useful: drop elements fully contained in another listed clickable with the same label
     var out=[],n=0,vw=innerWidth,vh=innerHeight;
-    for(var i=0;i<all.length&&n<max;i++){var e=all[i];n++;e.setAttribute('data-reva-ref',n);
+    for(var i=0;i<all.length&&n<max;i++){var e=all[i];n++;e.setAttribute('data-ide-ref',n);
       var r=e.getBoundingClientRect(),tag=e.tagName.toLowerCase(),role=e.getAttribute('role')||'';
       var label=(e.getAttribute('aria-label')||e.innerText||e.value||e.placeholder||e.title||e.alt||(e.querySelector&&e.querySelector('img[alt]')&&e.querySelector('img[alt]').alt)||'').replace(/\\s+/g,' ').trim().slice(0,70);
       var kind=tag==='a'?'link':tag==='button'||role==='button'?'button':tag==='input'?(e.type||'text')+' input':tag==='select'?'select':tag==='textarea'?'textarea':role||tag;
@@ -33,7 +33,7 @@
   // resolve a target (ref / selector / visible text / x,y) -> viewport centre, scrolling it into view first
   const TARGET = (a) => `(function(a){
     var el=null;
-    if(a.ref!=null)el=document.querySelector('[data-reva-ref="'+a.ref+'"]');
+    if(a.ref!=null)el=document.querySelector('[data-ide-ref="'+a.ref+'"]');
     else if(a.selector)el=document.querySelector(a.selector);
     else if(a.text){var q=String(a.text).toLowerCase().trim(),best=null,bs=1e9;
       var c=document.querySelectorAll('a,button,input,select,textarea,summary,label,[role],[onclick],h1,h2,h3,h4,li,td,th,span,div,p');
@@ -50,12 +50,12 @@
   const STATE = `JSON.stringify({url:location.href,title:document.title,y:Math.round(scrollY)})`;
 
   // the AI's own cursor inside the preview page, so you see where it is about to click (it never uses your mouse)
-  const CUR = (x, y, kind) => `(function(x,y,kind){var c=document.getElementById('__reva_cur');if(!c){c=document.createElement('div');c.id='__reva_cur';c.style.cssText='position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;transition:transform .45s cubic-bezier(.22,.8,.2,1),opacity .2s;opacity:0';
-    c.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" style="position:absolute;left:-3px;top:-2px;filter:drop-shadow(0 0 6px rgba(150,90,255,.9))"><path d="M4 2l15 9.2-6.3 1.5 3.7 6.9-2.8 1.5-3.7-6.9L5 17.8z" fill="#fff" stroke="#3b1d7a" stroke-width="1.4" stroke-linejoin="round"/></svg><span style="position:absolute;left:20px;top:20px;white-space:nowrap;padding:2px 8px;border-radius:99px;font:600 11px system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#7c3aed,#a78bfa)">hyper-ide AI</span><i style="position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;border:3px solid #c4b5fd;opacity:0"></i>';
+  const CUR = (x, y, kind) => `(function(x,y,kind){var c=document.getElementById('__ide_cur');if(!c){c=document.createElement('div');c.id='__ide_cur';c.style.cssText='position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;transition:transform .45s cubic-bezier(.22,.8,.2,1),opacity .2s;opacity:0';
+    c.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" style="position:absolute;left:-3px;top:-2px;filter:drop-shadow(0 0 6px rgba(61,220,151,.85))"><path d="M4 2l15 9.2-6.3 1.5 3.7 6.9-2.8 1.5-3.7-6.9L5 17.8z" fill="#fff" stroke="#0b3d2a" stroke-width="1.4" stroke-linejoin="round"/></svg><span style="position:absolute;left:20px;top:20px;white-space:nowrap;padding:2px 8px;border-radius:99px;font:600 11px system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#3ddc97,#9cf5cf)">lucianland-ide AI</span><i style="position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;border:3px solid #9cf5cf;opacity:0"></i>';
     document.documentElement.appendChild(c);c.style.transition='none';c.style.transform='translate('+Math.round(innerWidth/2)+'px,'+(innerHeight+20)+'px)';void c.offsetWidth;c.style.transition=''}
     c.style.opacity=1;c.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';var ring=c.querySelector('i');
     if(kind==='click'){setTimeout(function(){ring.style.transition='none';ring.style.opacity='.95';ring.style.transform='scale(.3)';void ring.offsetWidth;ring.style.transition='transform .5s ease-out,opacity .5s';ring.style.transform='scale(1.6)';ring.style.opacity='0'},470)}
-    clearTimeout(window.__revaCurT);window.__revaCurT=setTimeout(function(){c.style.opacity=0},7000)})(${x},${y},${J(kind)})`;
+    clearTimeout(window.__ideCurT);window.__ideCurT=setTimeout(function(){c.style.opacity=0},7000)})(${x},${y},${J(kind)})`;
   async function aiCursor(p, t, kind) { try { await p.pane.eval(CUR(t.x, t.y, kind)); await sleep(500); } catch { } }
   async function where(p, a) {
     const r = JSON.parse(await p.pane.eval(TARGET(a)));
@@ -117,7 +117,7 @@
         }
         case 'preview_press': { const before = JSON.parse(await p.pane.eval(STATE)); await press(p, a.key); return text('Pressed ' + a.key + '. ' + (await since(p, before))); }
         case 'preview_scroll': {
-          const r = await p.pane.eval(`(function(a){var el=a.ref!=null?document.querySelector('[data-reva-ref="'+a.ref+'"]'):a.selector?document.querySelector(a.selector):null;var t=el||document.scrollingElement||document.documentElement;
+          const r = await p.pane.eval(`(function(a){var el=a.ref!=null?document.querySelector('[data-ide-ref="'+a.ref+'"]'):a.selector?document.querySelector(a.selector):null;var t=el||document.scrollingElement||document.documentElement;
             var amt=a.amount||(el?el.clientHeight:innerHeight)*0.85;var top=a.direction==='top'?0:a.direction==='bottom'?1e9:(a.direction==='up'?-amt:amt);
             if(a.direction==='top'||a.direction==='bottom')t.scrollTo({top:top});else t.scrollBy({top:top});
             return Math.round(t.scrollTop)+' of '+Math.round(t.scrollHeight-t.clientHeight)})(${J(a)})`);

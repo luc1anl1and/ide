@@ -16,7 +16,7 @@
     if (s.uiFont) r.style.setProperty('--ui-font', s.uiFont + ', "Inter Variable", system-ui, sans-serif');
     r.style.setProperty('--mono', (s.editorFont || DEFAULTS.editorFont) + ', monospace');
     document.body.classList.toggle('no-anim', !s.animations);
-    A.logo = await api.app.getLogo(); A.ws = q.get('ws') || s.lastWorkspace || null; window.RevaPlugins = null;
+    A.logo = await api.app.getLogo(); A.ws = q.get('ws') || s.lastWorkspace || null; window.IdePlugins = null;
     // main-window actions, forwarded
     window.openFile = (p, line) => call('openFile', p, line || 0);
     window.Chat = { insert: (t) => call('chatInsert', t), new: (o) => call('chatNew', o), select: () => call('chatNew', {}), sendNow: (t) => call('chatInsert', t) };
@@ -31,7 +31,7 @@
     api.on('pop:ws', (dir) => { A.ws = dir; Explorer.expanded.clear(); Explorer.cache = {}; Explorer.sel = null; A.welcomeChats = null; mount(); });
     api.on('fs:changed', (paths) => { if (id === 'explorer') Explorer.refresh(paths); });
     api.on('pop:theme', (t) => { s.theme = t.theme; s.accent = t.accent; paint(); });
-    document.title = 'hyper-ide — ' + (TITLES[id] || id);
+    document.title = 'lucianland ide — ' + (TITLES[id] || id);
   }
   document.addEventListener('DOMContentLoaded', boot);
 })();

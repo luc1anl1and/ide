@@ -1,12 +1,12 @@
 // Plugin manager UI: cards for installed / built-in plugins, permission dialog, per-plugin settings form,
-// log viewer, "new extension" wizard. Extends window.RevaPlugins (see plugins.js).
+// log viewer, "new extension" wizard. Extends window.IdePlugins (see plugins.js).
 //
-//   RevaPlugins.openManager(tab?)      tab: 'installed' | 'builtin' | 'create' | 'console'   (also bound to Ctrl+Shift+X)
-//   RevaPlugins.settingsView(tab?)     the same UI as an array of nodes to embed in a Settings section
-//   RevaPlugins.permissionDialog(p)    Promise<boolean>: lists what a plugin asks for before it may run
+//   IdePlugins.openManager(tab?)      tab: 'installed' | 'builtin' | 'create' | 'console'   (also bound to Ctrl+Shift+X)
+//   IdePlugins.settingsView(tab?)     the same UI as an array of nodes to embed in a Settings section
+//   IdePlugins.permissionDialog(p)    Promise<boolean>: lists what a plugin asks for before it may run
 (function () {
   'use strict';
-  const RP = window.RevaPlugins; if (!RP) return;
+  const RP = window.IdePlugins; if (!RP) return;
   const S = { tab: 'installed', target: 'user', open: {}, logFilter: '', tpl: 'command' };
 
   const STATUS = { active: ['Active', ''], idle: ['Idle', ''], activating: ['Starting…', ''], disabled: ['Disabled', ''], error: ['Error', 'bad'], 'needs-approval': ['Needs approval', 'warn'], invalid: ['Invalid', 'bad'] };
@@ -25,7 +25,7 @@
 
   // ---------------------------------------------------------------- "Build with AI" + developer docs
   const AI_DOC = '_docs/FOR-AI-AGENTS.md';
-  const STOP = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'that', 'which', 'and', 'in', 'on', 'my', 'me', 'with', 'plugin', 'reva', 'make', 'create', 'add', 'show', 'i', 'it']);
+  const STOP = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'that', 'which', 'and', 'in', 'on', 'my', 'me', 'with', 'plugin', 'ide', 'make', 'create', 'add', 'show', 'i', 'it']);
   /** Absolute path an external agent can read. app.asar is only readable by Electron, so a packaged build copies the spec next to the user data. */
   async function agentDocPath() {
     const m = RP.meta(); const src = joinp(m.builtinDir, AI_DOC.replace(/\//g, '\\'));
@@ -48,7 +48,7 @@
     if (!r.ok) { toast(r.error || 'Could not create the plugin', true); return; }
     const doc = await agentDocPath(); const bd = RP.meta().builtinDir; const appDocs = /\.asar([\\/]|$)/i.test(bd) ? '' : joinp(dirname(dirname(bd)), 'docs\\extensions');
     const prompt = [
-      'Build a Reva IDE plugin.', '',
+      'Build a lucianland ide plugin.', '',
       'What it should do: ' + desc, '',
       'The plugin is already scaffolded and enabled in this folder (plugin.json, index.js, README.md):', r.dir, '',
       'Before writing code, read this spec in full: ' + doc,
@@ -56,7 +56,7 @@
       '',
       'Then:',
       '1. Implement the feature by editing plugin.json and index.js in that folder. Declare every permission the code uses, and keep it vanilla JavaScript (plugins run in the renderer: no require/import).',
-      '2. Reva hot-reloads the plugin every time a file in the folder is saved, so no restart is needed. Fix any error in the plugin log (Plugins manager > the plugin > Log).',
+      '2. lucianland ide hot-reloads the plugin every time a file in the folder is saved, so no restart is needed. Fix any error in the plugin log (Plugins manager > the plugin > Log).',
       '3. Verify it with the IDE tools: terminal_run "node --check index.js" for syntax, open_file to show me the result, and if you added an agent tool or a preview, exercise it. Say what you could not verify.',
       '4. When done, tell me how to use it (command name, shortcut, where it shows up).',
     ].filter((x) => x !== null).join('\n');
@@ -101,7 +101,7 @@
           h('div', { class: 'u-note', style: { marginBottom: '8px' } }, [p.version ? 'v' + p.version : '', p.author ? 'by ' + p.author : '', SRC[p.source] || ''].filter(Boolean).join(' · ')),
           p.description ? h('p', { style: { margin: '0 0 10px' } }, p.description) : null,
           h('div', { class: 'pm-perms' }, list),
-          h('div', { class: 'pm-warn' }, h('span', { html: ico('warn', 15) }), h('span', null, 'Plugins are trusted code. They run inside Reva with the same access as Reva itself, so only enable plugins from people you trust. Permissions describe what the plugin says it needs and are enforced on the plugin API, but they are not a security sandbox.'))),
+          h('div', { class: 'pm-warn' }, h('span', { html: ico('warn', 15) }), h('span', null, 'Plugins are trusted code. They run inside lucianland ide with the same access as lucianland ide itself, so only enable plugins from people you trust. Permissions describe what the plugin says it needs and are enforced on the plugin API, but they are not a security sandbox.'))),
         h('div', { class: 'mf' }, h('button', { class: 'btn', onclick: () => done(false) }, 'Cancel'), h('button', { class: 'btn primary', onclick: () => done(true) }, 'Enable plugin'))],
         { cls: 'wide', onClose: () => { if (!decided) { decided = true; resolve(false); } } });
     });
@@ -197,7 +197,7 @@
       h('button', { class: 'btn primary', onclick: () => installFlow('folder', redraw) }, 'Install from folder…'), h('button', { class: 'btn', onclick: () => installFlow('zip', redraw) }, 'Install from .zip…'), aiBtn(() => (A.ws && S.target === 'workspace' ? 'workspace' : 'user')), tgt,
       h('span', { style: { flex: 1 } }),
       h('button', { class: 'btn', onclick: () => RP.api().openFolder({ which: 'user' }) }, 'Open plugins folder'), h('button', { class: 'btn', onclick: async (e) => { e.target.textContent = 'Reloading…'; await RP.reload(); redraw(); } }, 'Reload all')));
-    wrap.append(h('div', { class: 'u-note pm-intro' }, `${plural(list.length, 'plugin')} · ${active} active. Plugins are trusted code that runs inside Reva, so only enable ones you trust.`));
+    wrap.append(h('div', { class: 'u-note pm-intro' }, `${plural(list.length, 'plugin')} · ${active} active. Plugins are trusted code that runs inside lucianland ide, so only enable ones you trust.`));
     if (!list.length) wrap.append(h('div', { class: 'empty pm-empty' }, 'No plugins installed yet.', h('br'), h('button', { class: 'btn', onclick: () => { S.tab = 'builtin'; redraw(); } }, 'Browse the built-in examples'), ' ', h('button', { class: 'btn', onclick: () => { S.tab = 'create'; redraw(); } }, 'Create one')));
     list.forEach((p) => wrap.append(card(p, redraw)));
     wrap.append(row('Developer mode', 'Show a live console for every plugin and print plugin logs to the DevTools console. Editing a plugin folder always hot-reloads it.', dev));
@@ -206,7 +206,7 @@
 
   function builtinTab(redraw) {
     const wrap = h('div'); const list = RP.builtin().filter((p) => !p.id.startsWith('_')); // "_docs" ships docs, it is not a plugin
-    wrap.append(h('div', { class: 'u-note pm-intro' }, 'Small, commented example plugins that ship with Reva. Install one to copy it into your plugins folder, then read or modify its code.'));
+    wrap.append(h('div', { class: 'u-note pm-intro' }, 'Small, commented example plugins that ship with lucianland ide. Install one to copy it into your plugins folder, then read or modify its code.'));
     for (const p of list) {
       const chips = contribChips(p.contributes);
       const btn = p.installed ? h('span', { class: 'badge' }, h('span', { html: icon('check') }), 'Installed')
@@ -227,7 +227,7 @@
     let idTouched = false;
     const name = h('input', { class: 'inp', placeholder: 'My plugin', oninput: () => { if (!idTouched) id.value = slug(name.value); } });
     const id = h('input', { class: 'inp mono', placeholder: 'my-plugin', oninput: () => { idTouched = true; } });
-    const scope = A.ws ? Sel([['user', 'Every project (user plugins folder)'], ['workspace', 'This project (.reva/plugins)']], 'user', (v) => { scopeV = v; }, { width: '100%', menuWidth: 320 }) : null; let scopeV = 'user';
+    const scope = A.ws ? Sel([['user', 'Every project (user plugins folder)'], ['workspace', 'This project (.lucianland/plugins)']], 'user', (v) => { scopeV = v; }, { width: '100%', menuWidth: 320 }) : null; let scopeV = 'user';
     const grid = h('div', { class: 'pm-tpls' }, TEMPLATES.map(([k, t, d, i]) => h('button', { class: 'pm-tpl' + (S.tpl === k ? ' on' : ''), type: 'button', onclick: () => { S.tpl = k; $$('.pm-tpl', grid).forEach((b) => b.classList.toggle('on', b === grid.children[TEMPLATES.findIndex((x) => x[0] === k)])); } }, h('span', { html: ico(i, 20) }), h('b', null, t), h('small', null, d))));
     const go = h('button', { class: 'btn primary', onclick: async () => {
       if (!name.value.trim()) return toast('Give the plugin a name', true);
@@ -286,7 +286,7 @@
     if (tab) S.tab = tab;
     const host = h('div', { class: 'pm-embed' }); const ui = build(host, { nav: false });
     host.append(ui.seg, ui.content);
-    const out = [h('h3', null, 'Plugins'), h('p', { class: 'lead' }, 'Extend Reva with commands, panels, themes, snippets and tools for your agents. Plugins are small scripts that live in a folder; saving a file reloads the plugin immediately.'), host];
+    const out = [h('h3', null, 'Plugins'), h('p', { class: 'lead' }, 'Extend lucianland ide with commands, panels, themes, snippets and tools for your agents. Plugins are small scripts that live in a folder; saving a file reloads the plugin immediately.'), host];
     setTimeout(() => ui.redraw(), 0); return out;
   };
 

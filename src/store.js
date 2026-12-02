@@ -159,10 +159,10 @@ async function claudeRewind(id, keep) {
   return { ok: true, removedTurns: total - keep, filesReverted: reverted, filesSkipped: skipped };
 }
 
-// ---------- Reva's own chat store (userData/chats): transcripts survive even if the CLI deletes its history ----------
+// ---------- lucianland ide's own chat store (userData/chats): transcripts survive even if the CLI deletes its history ----------
 const chatsDir = () => { const d = path.join(app.getPath('userData'), 'chats'); fs.mkdirSync(d, { recursive: true }); return d; };
 const safeId = (id) => String(id).replace(/[^a-zA-Z0-9_-]/g, '');
-function listRevaChats() {
+function listSavedChats() {
   const d = chatsDir(); const out = [];
   for (const f of fs.readdirSync(d)) { if (!f.endsWith('.meta.json')) continue; try { out.push(JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'))); } catch { } }
   return out;
@@ -173,7 +173,7 @@ function register({ lazy }) {
     try {
       id = safeId(id); const d = chatsDir();
       fs.writeFileSync(path.join(d, id + '.json'), JSON.stringify(events));
-      fs.writeFileSync(path.join(d, id + '.meta.json'), JSON.stringify({ ...meta, id, updatedAt: Date.now(), source: 'reva' }));
+      fs.writeFileSync(path.join(d, id + '.meta.json'), JSON.stringify({ ...meta, id, updatedAt: Date.now(), source: 'local' }));
       return true;
     } catch { return false; }
   });
@@ -193,10 +193,10 @@ function register({ lazy }) {
       t((async () => { const m = codexMod(); return m.listSessions ? m.listSessions(custom && custom.codex, { env: env.codex }) : []; })()),
       t((async () => { const m = opencodeMod(); return m.listSessions ? m.listSessions(custom && custom.opencode, { env: env.opencode }) : []; })()),
     ]);
-    const reva = (() => { try { return listRevaChats(); } catch { return []; } })();
-    const mine = new Set(reva.map((r) => r.sessionId).filter(Boolean)); // a CLI session already stored by Reva is shown once, as a Reva chat
+    const ide = (() => { try { return listSavedChats(); } catch { return []; } })();
+    const mine = new Set(ide.map((r) => r.sessionId).filter(Boolean)); // a CLI session already stored by lucianland ide is shown once, as a lucianland ide chat
     const native = [...c, ...(x || []), ...(o || [])].filter((s) => !mine.has(s.id)).map((s) => ({ ...s, source: 'cli' }));
-    return [...reva, ...native].sort((a, b) => b.updatedAt - a.updatedAt);
+    return [...ide, ...native].sort((a, b) => b.updatedAt - a.updatedAt);
   });
   ipcMain.handle('sessions:read', async (_e, { provider, id, custom }) => {
     try {

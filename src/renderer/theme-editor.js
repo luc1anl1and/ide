@@ -48,7 +48,7 @@
 
   window.openThemeEditor = function (id, done) {
     const s = A.settings, prev = s.theme;
-    const src = (id && THEMES[id]) || THEMES[s.theme] || THEMES.amethyst;
+    const src = (id && THEMES[id]) || THEMES[s.theme] || THEMES.lucid;
     const th = JSON.parse(JSON.stringify({ name: src.name, dark: !!src.dark, v: src.v, t: src.t }));
     const uniq = (base) => { const names = new Set(Object.entries(THEMES).filter(([k]) => k !== 'preview').map(([, t]) => t.name.toLowerCase())); let n = base, i = 2; while (names.has(n.toLowerCase())) n = base.replace(/ \d+$/, '') + ' ' + i++; return n; };
     if (!id) th.name = uniq((src.name || 'Theme') + ' copy');

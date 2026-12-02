@@ -2,8 +2,8 @@
 @import url('../../node_modules/@fontsource-variable/jetbrains-mono/index.css');
 
 :root {
-  --bg: #0e0b14; --bg1: #15111d; --bg2: #1d1828; --bg3: #272034; --border: #2a2338;
-  --fg: #e8e4f1; --fg2: #a6a0b8; --fg3: #6d6781; --accent: #a78bfa; --accent2: #c4b0ff;
+  --bg: #0c0d10; --bg1: #121418; --bg2: #191c21; --bg3: #23272e; --border: #262a31;
+  --fg: #e7e9ec; --fg2: #a2a8b1; --fg3: #6a717b; --accent: #3ddc97; --accent2: #9cf5cf;
   --warn: #e0a458; --bad: #ef6f7e;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-mid: color-mix(in srgb, var(--accent) 30%, transparent);

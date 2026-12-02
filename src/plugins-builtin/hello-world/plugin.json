@@ -3,10 +3,10 @@
   "name": "Hello World",
   "version": "1.0.0",
   "description": "The smallest useful plugin: a palette command, a keyboard shortcut and a status bar item.",
-  "author": "Reva",
+  "author": "lucianland ide",
   "icon": "sparkle",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "activation": ["onStartup"],
   "permissions": [],
   "contributes": {

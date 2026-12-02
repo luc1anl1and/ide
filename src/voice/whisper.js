@@ -29,10 +29,7 @@ let current = null; // {id, resolve, reject, onProgress}
 
 function getModelDir() {
   if (modelDir) return modelDir;
-  const newDir = path.join(os.homedir(), '.hyper-ide-models');
-  const oldDir = path.join(os.homedir(), '.reva-models');
-  if (!fs.existsSync(newDir) && fs.existsSync(oldDir)) return oldDir;
-  return newDir;
+  return path.join(os.homedir(), '.lucianland-ide-models');
 }
 function setModelDir(dir) {
   if (dir && dir !== modelDir) {

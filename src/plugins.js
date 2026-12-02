@@ -1,4 +1,4 @@
-// Reva plugin system - main-process half.
+// lucianland ide plugin system - main-process half.
 //
 //   const plugins = require('./plugins').register({ ipcMain, send, app });
 //   plugins.getExtraTools()   -> tool list for ide-mcp's `getExtraTools` (agent tools contributed by plugins)
@@ -9,12 +9,12 @@
 // Everything the renderer needs comes back from ONE call: `plugins:list`.
 //
 // Folders:   <userData>\plugins\<id>\            user plugins (global)
-//            <workspace>\.reva\plugins\<id>\     project plugins (enabled per project)
-//            <app>\src\plugins-builtin\<id>\     examples shipped with Reva (copied to the user folder on "Install")
+//            <workspace>\.lucianland\plugins\<id>\     project plugins (enabled per project)
+//            <app>\src\plugins-builtin\<id>\     examples shipped with lucianland ide (copied to the user folder on "Install")
 // Data:      <userData>\plugin-data\<id>\storage.json
 //
 // SECURITY MODEL: plugins are trusted code the user installs; they run inside the renderer. The `permissions`
-// in plugin.json are shown at install time and enforced on the `reva` API object, but this is NOT a sandbox.
+// in plugin.json are shown at install time and enforced on the `ide` API object, but this is NOT a sandbox.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -74,7 +74,7 @@ function validateManifest(raw, { dir, appVersion } = {}) {
   if (!isObj(raw)) return { manifest: null, errors: ['plugin.json must contain a JSON object'], warnings };
   const m = {
     id: raw.id, name: raw.name, version: raw.version, description: raw.description || '', author: raw.author || '', icon: raw.icon || '', main: raw.main || '',
-    reva: raw.reva || '', activation: raw.activation, permissions: raw.permissions || [], contributes: isObj(raw.contributes) ? raw.contributes : {},
+    ide: raw.ide || '', activation: raw.activation, permissions: raw.permissions || [], contributes: isObj(raw.contributes) ? raw.contributes : {},
   };
   if (!isStr(m.id)) err('"id" is required (e.g. "my-plugin")');
   else if (!ID_RE.test(m.id) || m.id.length < 2 || m.id.length > 40) err('"id" must be 2-40 chars of lowercase letters/digits separated by single hyphens (got "' + m.id + '")');
@@ -89,9 +89,9 @@ function validateManifest(raw, { dir, appVersion } = {}) {
       else if (!fs.existsSync(f) || !fs.statSync(f).isFile()) err('"main" file not found: ' + m.main);
     }
   }
-  if (m.reva) {
-    if (typeof m.reva !== 'string') err('"reva" must be a version range string such as ">=0.3.0"');
-    else { const r = appVersion ? satisfies(appVersion, m.reva) : (satisfies('0.0.0', m.reva) === null ? null : true); if (r === null) err('"reva" is not a valid version range: "' + m.reva + '"'); else if (r === false) err('requires Reva ' + m.reva + ' but this is Reva ' + appVersion); }
+  if (m.ide) {
+    if (typeof m.ide !== 'string') err('"ide" must be a version range string such as ">=0.3.0"');
+    else { const r = appVersion ? satisfies(appVersion, m.ide) : (satisfies('0.0.0', m.ide) === null ? null : true); if (r === null) err('"ide" is not a valid version range: "' + m.ide + '"'); else if (r === false) err('requires lucianland ide ' + m.ide + ' but this is lucianland ide ' + appVersion); }
   }
   if (m.activation == null || (Array.isArray(m.activation) && !m.activation.length)) m.activation = ['onStartup'];
   if (!Array.isArray(m.activation)) { err('"activation" must be an array'); m.activation = ['onStartup']; }
@@ -118,7 +118,7 @@ function validateManifest(raw, { dir, appVersion } = {}) {
   arr('commands', (x, w) => { if (!isStr(x.id)) return err(w + '.id is required'), false; if (!isStr(x.title)) return err(w + '.title is required'), false; if (x.keybinding != null && typeof x.keybinding !== 'string') return err(w + '.keybinding must be a string'), false; });
   uniq('commands', 'id');
   arr('themes', (x, w) => { if (!isStr(x.id)) return err(w + '.id is required'), false; if (!isStr(x.name)) return err(w + '.name is required'), false; if (!needFile(x, w, 'theme')) return false;
-    if (dir) { try { const t = JSON.parse(fs.readFileSync(inside(dir, x.file), 'utf8').replace(/^﻿/, '')); if (!isObj(t.v) || !isObj(t.t)) err(w + '.file must have the shape {name, dark, v:{...}, t:{...}} like Reva themes'); } catch { /* reported */ } } });
+    if (dir) { try { const t = JSON.parse(fs.readFileSync(inside(dir, x.file), 'utf8').replace(/^﻿/, '')); if (!isObj(t.v) || !isObj(t.t)) err(w + '.file must have the shape {name, dark, v:{...}, t:{...}} like lucianland ide themes'); } catch { /* reported */ } } });
   uniq('themes', 'id');
   arr('snippets', (x, w) => { if (!isStr(x.language)) return err(w + '.language is required'), false; return needFile(x, w, 'snippets'); });
   arr('languages', (x, w) => { if (!isStr(x.id)) return err(w + '.id is required'), false; if (x.extensions != null && !Array.isArray(x.extensions)) return err(w + '.extensions must be an array'), false; if (x.configuration != null && typeof x.configuration === 'string' && !needFile({ file: x.configuration }, w + '.configuration', 'language configuration')) return false; });
@@ -229,29 +229,29 @@ async function assertPublic(urlStr, allowLocal) {
 // ------------------------------------------------------------------ scaffolding templates
 const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const j = (o) => JSON.stringify(o, null, 2) + '\n';
-const README = (name, extra) => `# ${name}\n\nA Reva plugin. Edit \`index.js\`: Reva hot-reloads the plugin whenever a file in this folder changes.\n\n${extra || ''}\n## Quick reference\n\n- \`exports.activate(reva)\` runs when an activation event fires (see \`activation\` in plugin.json); \`exports.deactivate()\` is optional.\n- Everything you register through \`reva.*\` is cleaned up automatically when the plugin is disabled or reloaded.\n- Permissions you list in plugin.json are enforced: calling an API without its permission throws a clear error.\n- Plugins are trusted code with full access to Reva - only install plugins you trust.\n`;
+const README = (name, extra) => `# ${name}\n\nA lucianland ide plugin. Edit \`index.js\`: lucianland ide hot-reloads the plugin whenever a file in this folder changes.\n\n${extra || ''}\n## Quick reference\n\n- \`exports.activate(ide)\` runs when an activation event fires (see \`activation\` in plugin.json); \`exports.deactivate()\` is optional.\n- Everything you register through \`ide.*\` is cleaned up automatically when the plugin is disabled or reloaded.\n- Permissions you list in plugin.json are enforced: calling an API without its permission throws a clear error.\n- Plugins are trusted code with full access to lucianland ide - only install plugins you trust.\n`;
 const TEMPLATES = {
   command: (id, name) => ({
-    manifest: { id, name, version: '0.1.0', description: 'A command in the command palette.', author: '', main: 'index.js', reva: '>=0.3.0', activation: ['onStartup'], permissions: [], contributes: { commands: [{ id: 'sayHello', title: name + ': Say Hello' }] } },
-    files: { 'index.js': `// ${name}\n// A command that shows up in the command palette (Ctrl+Shift+P) and shows a toast.\nexports.activate = (reva) => {\n  reva.commands.register('sayHello', () => {\n    reva.ui.toast('Hello from ${name}!');\n    reva.log.info('sayHello ran');\n  });\n};\n\nexports.deactivate = () => {};\n` },
+    manifest: { id, name, version: '0.1.0', description: 'A command in the command palette.', author: '', main: 'index.js', ide: '>=0.3.0', activation: ['onStartup'], permissions: [], contributes: { commands: [{ id: 'sayHello', title: name + ': Say Hello' }] } },
+    files: { 'index.js': `// ${name}\n// A command that shows up in the command palette (Ctrl+Shift+P) and shows a toast.\nexports.activate = (ide) => {\n  ide.commands.register('sayHello', () => {\n    ide.ui.toast('Hello from ${name}!');\n    ide.log.info('sayHello ran');\n  });\n};\n\nexports.deactivate = () => {};\n` },
   }),
   sidebar: (id, name) => ({
-    manifest: { id, name, version: '0.1.0', description: 'A sidebar panel.', author: '', main: 'index.js', reva: '>=0.3.0', activation: ['onStartup'], permissions: ['workspace.read'], contributes: { sidebarPanels: [{ id: 'main', title: name, icon: 'list' }] } },
-    files: { 'index.js': `// ${name}\n// A sidebar panel. render() is called every time the panel is shown or refreshed.\nexports.activate = (reva) => {\n  const { h } = reva.ui;\n  const panel = reva.ui.addSidebarPanel({\n    id: 'main', title: '${name}', icon: 'list',\n    async render(container) {\n      container.replaceChildren(\n        h('div', { class: 'u-note', style: { padding: '14px' } }, 'Workspace: ' + (reva.workspace.root || '(no folder open)')),\n        h('button', { class: 'btn sm', style: { margin: '0 14px' }, onclick: () => panel.refresh() }, 'Refresh'));\n    },\n  });\n};\n` },
+    manifest: { id, name, version: '0.1.0', description: 'A sidebar panel.', author: '', main: 'index.js', ide: '>=0.3.0', activation: ['onStartup'], permissions: ['workspace.read'], contributes: { sidebarPanels: [{ id: 'main', title: name, icon: 'list' }] } },
+    files: { 'index.js': `// ${name}\n// A sidebar panel. render() is called every time the panel is shown or refreshed.\nexports.activate = (ide) => {\n  const { h } = ide.ui;\n  const panel = ide.ui.addSidebarPanel({\n    id: 'main', title: '${name}', icon: 'list',\n    async render(container) {\n      container.replaceChildren(\n        h('div', { class: 'u-note', style: { padding: '14px' } }, 'Workspace: ' + (ide.workspace.root || '(no folder open)')),\n        h('button', { class: 'btn sm', style: { margin: '0 14px' }, onclick: () => panel.refresh() }, 'Refresh'));\n    },\n  });\n};\n` },
   }),
   theme: (id, name) => ({
-    manifest: { id, name, version: '0.1.0', description: 'A colour theme.', author: '', main: '', reva: '>=0.3.0', activation: ['onStartup'], permissions: [], contributes: { themes: [{ id: 'main', name, file: 'theme.json' }] } },
+    manifest: { id, name, version: '0.1.0', description: 'A colour theme.', author: '', main: '', ide: '>=0.3.0', activation: ['onStartup'], permissions: [], contributes: { themes: [{ id: 'main', name, file: 'theme.json' }] } },
     files: { 'theme.json': j({ name, dark: true, v: { bg: '#101418', bg1: '#161b21', bg2: '#1d242c', bg3: '#27303a', border: '#2b343e', fg: '#e6eaee', fg2: '#a9b3bd', fg3: '#6b7683', accent: '#5eb4ff', accent2: '#9ad1ff' }, t: { keyword: '5eb4ff', string: 'a5e075', number: 'ffb86b', comment: '5c6773', type: '7ee0d0', func: 'ffd479', variable: 'e6eaee', operator: 'ff8ad8' } }) },
   }),
   tool: (id, name) => ({
-    manifest: { id, name, version: '0.1.0', description: 'A tool that Claude, Codex and OpenCode can call.', author: '', main: 'index.js', reva: '>=0.3.0', activation: ['onStartup'], permissions: ['agents'], contributes: { agentTools: [{ name: 'echo', description: 'Echoes the given text back. Replace me with something useful.', inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'Text to echo' } }, required: ['text'] } }] } },
-    files: { 'index.js': `// ${name}\n// Agent tools are exposed to every agent through Reva's built-in MCP server as "${id.replace(/-/g, '-')}__<name>".\nexports.activate = (reva) => {\n  reva.agents.registerTool({\n    name: 'echo',\n    description: 'Echoes the given text back. Replace me with something useful.',\n    inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'Text to echo' } }, required: ['text'] },\n    // return a string, {text}, or {content:[{type:'text'|'image', ...}]}; throw to report an error to the agent\n    handler: async ({ text }) => 'You said: ' + text,\n  });\n};\n` },
+    manifest: { id, name, version: '0.1.0', description: 'A tool that Claude, Codex and OpenCode can call.', author: '', main: 'index.js', ide: '>=0.3.0', activation: ['onStartup'], permissions: ['agents'], contributes: { agentTools: [{ name: 'echo', description: 'Echoes the given text back. Replace me with something useful.', inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'Text to echo' } }, required: ['text'] } }] } },
+    files: { 'index.js': `// ${name}\n// Agent tools are exposed to every agent through lucianland ide's built-in MCP server as "${id.replace(/-/g, '-')}__<name>".\nexports.activate = (ide) => {\n  ide.agents.registerTool({\n    name: 'echo',\n    description: 'Echoes the given text back. Replace me with something useful.',\n    inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'Text to echo' } }, required: ['text'] },\n    // return a string, {text}, or {content:[{type:'text'|'image', ...}]}; throw to report an error to the agent\n    handler: async ({ text }) => 'You said: ' + text,\n  });\n};\n` },
   }),
   language: (id, name) => ({
-    manifest: { id, name, version: '0.1.0', description: 'A language with snippets.', author: '', main: 'index.js', reva: '>=0.3.0', activation: ['onStartup'], permissions: [], contributes: { languages: [{ id: 'mylang', extensions: ['.mylang'], aliases: ['My Language'] }], snippets: [{ language: 'mylang', file: 'snippets.json' }] } },
+    manifest: { id, name, version: '0.1.0', description: 'A language with snippets.', author: '', main: 'index.js', ide: '>=0.3.0', activation: ['onStartup'], permissions: [], contributes: { languages: [{ id: 'mylang', extensions: ['.mylang'], aliases: ['My Language'] }], snippets: [{ language: 'mylang', file: 'snippets.json' }] } },
     files: {
       'snippets.json': j({ 'Say hello': { prefix: 'hello', body: ['print "Hello, ${1:world}!"', '$0'], description: 'Print a greeting' } }),
-      'index.js': `// ${name}\n// The language + snippets are declared in plugin.json. Use code to add more: a simple highlighter and a hover.\nexports.activate = (reva) => {\n  reva.editor.registerHoverProvider('mylang', { provideHover: ({ word }) => (word === 'print' ? 'Prints a value.' : null) });\n};\n`,
+      'index.js': `// ${name}\n// The language + snippets are declared in plugin.json. Use code to add more: a simple highlighter and a hover.\nexports.activate = (ide) => {\n  ide.editor.registerHoverProvider('mylang', { provideHover: ({ word }) => (word === 'print' ? 'Prints a value.' : null) });\n};\n`,
     },
   }),
 };
@@ -263,7 +263,7 @@ function register({ ipcMain, send, app }) {
   const dataDir = (id) => path.join(userData(), 'plugin-data', id);
   const builtinDir = path.join(__dirname, 'plugins-builtin');
   const stateFile = () => path.join(userData(), 'plugins-state.json');
-  const wsDir = (ws) => (ws ? path.join(ws, '.reva', 'plugins') : null);
+  const wsDir = (ws) => (ws ? path.join(ws, '.lucianland', 'plugins') : null);
   const wsKey = (ws) => String(ws || '').toLowerCase().replace(/[\\/]+$/, '');
   const appVersion = () => { try { return app.getVersion(); } catch { return '0.3.0'; } };
 
@@ -400,7 +400,7 @@ function register({ ipcMain, send, app }) {
   }));
   ipcMain.handle('plugins:uninstall', wrap(({ id, dir, keepData }) => {
     const d = path.resolve(String(dir || ''));
-    const okRoot = d.startsWith(path.resolve(userDir()) + path.sep) || d.includes(path.sep + '.reva' + path.sep + 'plugins' + path.sep);
+    const okRoot = d.startsWith(path.resolve(userDir()) + path.sep) || d.includes(path.sep + '.lucianland' + path.sep + 'plugins' + path.sep);
     if (!okRoot || !fs.existsSync(d)) return { ok: false, error: 'Not an installed plugin folder: ' + d };
     quiet(); rmrf(d); quiet(700);
     const st = loadState(); delete st.global[id]; delete st.granted[id]; for (const p of Object.values(st.projects)) delete p[id]; saveState();

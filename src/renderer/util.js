@@ -6,17 +6,17 @@ window.A = {
 };
 
 window.DEFAULTS = {
-  theme: 'amethyst', accent: '', uiScale: 1, uiFont: '', chatFontSize: 13.5, animations: true,
+  theme: 'lucid', accent: '', uiScale: 1, uiFont: '', chatFontSize: 13.5, animations: true,
   editorFont: '"JetBrains Mono Variable", "Cascadia Code", Consolas', editorSize: 13, editorLineHeight: 0, chatFont: '', termFont: '"CaskaydiaCove Nerd Font Mono", "JetBrains Mono Variable", "Cascadia Code", Consolas, monospace', termSize: 13, termCursor: 'bar', userFonts: [], agentCfg: {}, customAgents: [], envVars: [], keyUse: {}, ligatures: false, wordWrap: 'off', minimap: false,
   lineNumbers: 'on', tabSize: 2, autoSave: 'off', cursorStyle: 'line', smoothCaret: true, bracketColors: true,
   model: '', effort: '', permissionMode: 'manual', appendSystemPrompt: '', claudePath: '', codexPath: '', opencodePath: '', addDirs: [],
-  brandName: 'hyper-ide', userName: 'Dev', provider: 'claude', chatLayout: 'side',
+  brandName: 'lucianland ide', userName: 'Dev', provider: 'claude', chatLayout: 'side',
   defaults: { claude: { model: '', effort: '', mode: 'manual' }, codex: { model: '', effort: '', mode: 'ask' }, opencode: { model: '', effort: '', mode: 'ask' } },
   voice: { model: 'small', language: 'auto', autoSend: false, live: true, frames: 8, deviceId: 'default' },
   showThinking: true, expandTools: false, notify: true, ideTools: true, shareOpenFile: true, shell: 'powershell',
-  pet: { enabled: true, id: 'reva', scale: 0.75, wander: true, bubbles: true, quips: true, keepRunning: true }, pcControl: 'ask',
+  pet: { enabled: true, id: 'blob', scale: 0.75, wander: true, bubbles: true, quips: true, keepRunning: true }, pcControl: 'ask',
   lastWorkspace: '', recent: [],
-  layout: { sideW: 260, chatW: 460, termH: 200, sideOpen: true, chatOpen: true, termOpen: false, panel: 'explorer' },
+  layout: { sideW: 316, chatW: 460, termH: 200, sideOpen: true, chatOpen: true, termOpen: false, panel: 'explorer' },
 };
 
 // ---------- icons ----------

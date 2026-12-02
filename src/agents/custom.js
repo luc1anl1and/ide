@@ -9,7 +9,7 @@
 //   api: { id, name, type:'api', protocol:'openai'|'anthropic', baseUrl, apiKey, models:[ids], defaultModel, headers? }
 //        Runs through OpenCode (full coding-agent tool set) with an INLINE provider config passed in the
 //        OPENCODE_CONFIG_CONTENT env var. Nothing is written to disk; the key travels only through the child's
-//        environment (config refers to it as "{env:REVA_CUSTOM_API_KEY}").
+//        environment (config refers to it as "{env:LUCIANLAND_IDE_CUSTOM_API_KEY}").
 //   cli: { id, name, type:'cli', command, args:[...], promptVia:'arg'|'stdin', cwdMode:'workspace', env:{...} }
 //        One process per user message; stdout is streamed as assistant text.
 //        args may contain {prompt} (the user message) and {history} (previous conversation as plain text).
@@ -24,7 +24,7 @@ const path = require('path');
 const { StringDecoder } = require('string_decoder');
 const inst = require('./installer');
 
-const KEY_ENV = 'HYPER_IDE_CUSTOM_API_KEY';
+const KEY_ENV = 'LUCIANLAND_IDE_CUSTOM_API_KEY';
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : crypto.randomBytes(16).toString('hex'));
 const strEnv = (o) => { const r = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (k && v != null) r[k] = String(v); return r; };
 
@@ -68,7 +68,7 @@ function startApi(opts, hooks) {
   if (!model) throw new Error('Custom agent "' + (def.name || def.id) + '" has no model');
   const cfg = buildInlineConfig(def, model);
   const baseEnv = strEnv(opts.env);
-  // merge (not overwrite) any inline config main.js already put in the env, e.g. the reva-ide MCP server
+  // merge (not overwrite) any inline config main.js already put in the env, e.g. the lucianland-ide MCP server
   const env = { ...baseEnv, OPENCODE_CONFIG_CONTENT: require('../ide-mcp').mergeInlineConfig(baseEnv.OPENCODE_CONFIG_CONTENT, cfg), [KEY_ENV]: String(def.apiKey || 'none') };
   // opencode.js reads opts.custom as the binary-path override; ours is the agent definition, so swap it.
   return require('./opencode').start({ ...opts, custom: opts.opencode || undefined, model: providerId(def) + '/' + model, env }, hooks);

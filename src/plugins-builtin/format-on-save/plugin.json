@@ -3,10 +3,10 @@
   "name": "Format on Save",
   "version": "1.0.0",
   "description": "Formats JSON, JavaScript, TypeScript, CSS and HTML with the editor's built-in formatter whenever you save.",
-  "author": "Reva",
+  "author": "lucianland ide",
   "icon": "code",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "activation": ["onStartup"],
   "permissions": ["workspace.write"],
   "contributes": {

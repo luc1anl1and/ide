@@ -1,10 +1,10 @@
 // JS & React Snippets - the snippets and the ".env" language are declared in plugin.json ("contributes"),
-// so Reva loads them without running any code. This script adds what JSON cannot: syntax highlighting
+// so lucianland ide loads them without running any code. This script adds what JSON cannot: syntax highlighting
 // for .env files and a few extra snippets registered from code.
 
-exports.activate = (reva) => {
+exports.activate = (ide) => {
   // A Monarch tokenizer: KEY=value lines, # comments, quoted strings, ${VAR} references.
-  reva.editor.registerTokenizer('dotenv', {
+  ide.editor.registerTokenizer('dotenv', {
     tokenizer: {
       root: [
         [/^\s*#.*$/, 'comment'],
@@ -20,7 +20,7 @@ exports.activate = (reva) => {
   });
 
   // Snippets from code: same format as the JSON file (VS Code style), or a plain array.
-  reva.editor.registerSnippets('dotenv', [
+  ide.editor.registerSnippets('dotenv', [
     { prefix: 'db', body: ['DATABASE_URL=postgres://${1:user}:${2:password}@${3:localhost}:5432/${4:db}'], description: 'Database URL' },
     { prefix: 'port', body: ['PORT=${1:3000}'], description: 'Port number' },
   ]);

@@ -1,8 +1,8 @@
-# Generates the built-in Reva pet sprite sheet (Codex-pet compatible: 8 columns x 11 rows, 192x208 cells).
+# Generates the built-in lucianland ide pet sprite sheet (Codex-pet compatible: 8 columns x 11 rows, 192x208 cells).
 import math, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 S = 4; CW, CH = 192, 208
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'src/renderer/assets/pets/reva/spritesheet.png'
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'src/renderer/assets/pets/blob/spritesheet.png'
 
 def grad(w, h, top, bot):
     g = Image.new("RGBA", (w, h)); px = g.load()

@@ -118,7 +118,7 @@ async function describeAction(name, a) {
 async function gate(name, a) {
   if (autoAllow) { console.log('[pc] ' + name + ' ' + JSON.stringify(a).slice(0, 160)); return; }   // test harness only (--shot): no dialog
   const s = settingsGet() || {};
-  if (s.pcControl === 'off') throw new Error('PC control is turned off. The user can enable it in Reva → Settings → Pet & PC control.');
+  if (s.pcControl === 'off') throw new Error('PC control is turned off. The user can enable it in lucianland ide → Settings → Pet & PC control.');
   const level = VIEW.has(name) ? 'view' : 'control';
   if (level === 'view' ? (grants.view || grants.control) : grants.control) return;
   // one dialog at a time, and re-check after waiting (the user may have just granted the session)

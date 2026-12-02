@@ -1,14 +1,14 @@
-// Round trip through Reva's real MCP server code (src/ide-mcp.js) with a mock "renderer".
-//   node mcp-roundtrip.js <path-to-a-project-with-package.json> [<path-to-Reva>]
+// Round trip through lucianland ide's real MCP server code (src/ide-mcp.js) with a mock "renderer".
+//   node mcp-roundtrip.js <path-to-a-project-with-package.json> [<path-to-lucianland ide>]
 // Verifies: tools/list contains the plugin tool, tools/call works, argument validation, image results, auth.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const project = process.argv[2];
-const reva = process.argv[3] || path.resolve(__dirname, '..', '..', '..');       // docs/extensions/examples -> repo root
-const mcp = require(path.join(reva, 'src', 'ide-mcp.js'));
+const ide = process.argv[3] || path.resolve(__dirname, '..', '..', '..');       // docs/extensions/examples -> repo root
+const mcp = require(path.join(ide, 'src', 'ide-mcp.js'));
 
-// 1) What the plugin runtime pushes to the main process (RevaPlugins.toolList()): one entry per tool.
+// 1) What the plugin runtime pushes to the main process (IdePlugins.toolList()): one entry per tool.
 const pluginTools = [{
   name: 'npm-scripts__list_scripts',
   description: "Lists the scripts in the open project's package.json (name and command).",
@@ -18,7 +18,7 @@ const pluginTools = [{
   name: 'demo__need', description: 'needs an argument', inputSchema: { type: 'object', properties: { q: { type: 'string' } }, required: ['q'] },
 }, { name: 'demo__shot', description: 'returns an image', inputSchema: { type: 'object', properties: {} } }];
 
-// 2) The mock invoke() plays the renderer: in Reva it is RevaPlugins.callTool(name, args) -> your handler.
+// 2) The mock invoke() plays the renderer: in lucianland ide it is IdePlugins.callTool(name, args) -> your handler.
 const invoke = async (name, args) => {
   if (name === 'npm-scripts__list_scripts') {
     const pkg = JSON.parse(fs.readFileSync(path.join(project, args.package || '.', 'package.json'), 'utf8').replace(/^\uFEFF/, ''));

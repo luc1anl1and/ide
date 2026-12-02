@@ -72,7 +72,7 @@ function probeHost(host, port) {
     const fin = (v) => { if (!done) { done = true; resolve(v); } };
     let req;
     try {
-      req = http.get({ host, port, path: '/', timeout: PROBE_TIMEOUT, headers: { Accept: 'text/html,*/*;q=0.5', 'User-Agent': 'RevaPortScan/1' }, agent: false }, (res) => {
+      req = http.get({ host, port, path: '/', timeout: PROBE_TIMEOUT, headers: { Accept: 'text/html,*/*;q=0.5', 'User-Agent': 'IdePortScan/1' }, agent: false }, (res) => {
         const ct = String(res.headers['content-type'] || '');
         let buf = '';
         res.setEncoding('utf8');

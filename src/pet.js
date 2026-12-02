@@ -60,7 +60,7 @@ async function importPet(file) {
       return { ok: true, id };
     }
     if (st.isFile()) {   // .zip / .codex-pet.zip
-      tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'reva-pet-'));
+      tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lucianland-pet-'));
       const zip = path.join(tmp, 'pet.zip'); fs.copyFileSync(file, zip);
       await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${zip.replace(/'/g, "''")}' -DestinationPath '${path.join(tmp, 'x').replace(/'/g, "''")}' -Force`]);
       srcDir = path.join(tmp, 'x');
@@ -88,7 +88,7 @@ function createPet() {
   const b = clampToDisplay({ x: pos.x, y: pos.y, width: W, height: BASE_H });
   petWin = new ctx.BrowserWindow({
     ...b, transparent: true, frame: false, resizable: false, movable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, focusable: true,
-    backgroundColor: '#00000000', title: 'hyper-ide pet', icon: iconPath(), type: 'toolbar', maximizable: false, minimizable: false, fullscreenable: false,
+    backgroundColor: '#00000000', title: 'lucianland ide pet', icon: iconPath(), type: 'toolbar', maximizable: false, minimizable: false, fullscreenable: false,
     webPreferences: { preload: path.join(__dirname, 'pet-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false },
   });
   petSize = { w: b.width, h: b.height };
@@ -107,7 +107,7 @@ function createTray() {
   if (tray) return;
   try {
     const img = ctx.nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 });
-    tray = new ctx.Tray(img); tray.setToolTip('hyper-ide');
+    tray = new ctx.Tray(img); tray.setToolTip('lucianland ide');
     tray.on('click', () => ctx.showMain());
     tray.on('right-click', () => tray.popUpContextMenu(buildMenu()));
   } catch { tray = null; }
@@ -115,13 +115,13 @@ function createTray() {
 function buildMenu() {
   const on = !!(petWin && !petWin.isDestroyed() && petWin.isVisible());
   return ctx.Menu.buildFromTemplate([
-    { label: 'Open hyper-ide', click: () => ctx.showMain() },
+    { label: 'Open lucianland ide', click: () => ctx.showMain() },
     { label: on ? 'Hide pet' : 'Show pet', click: () => { if (on) petWin.hide(); else { createPet(); petWin.showInactive(); } } },
     { label: 'Ask the AI…', click: () => { createPet(); toPet('pet:open', { tab: 'ask' }); if (petWin) petWin.showInactive(); } },
     { type: 'separator' },
     { label: 'Stop PC control', enabled: pcState.view || pcState.control, click: () => ctx.pc.revoke() },
     { type: 'separator' },
-    { label: 'Quit hyper-ide', click: () => { quitting = true; ctx.app.quit(); } },
+    { label: 'Quit lucianland ide', click: () => { quitting = true; ctx.app.quit(); } },
   ]);
 }
 function destroyTray() { if (tray) { try { tray.destroy(); } catch { } tray = null; } }
@@ -132,7 +132,7 @@ function destroyTray() { if (tray) { try { tray.destroy(); } catch { } tray = nu
 const curWins = new Map(); let lastOv = null, curHideT = null;
 function overlayFor(d) {
   let o = curWins.get(d.id); if (o && !o.win.isDestroyed()) return o;
-  const win = new ctx.BrowserWindow({ x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, transparent: true, frame: false, resizable: false, movable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, type: 'toolbar', backgroundColor: '#00000000', title: 'hyper-ide cursor',
+  const win = new ctx.BrowserWindow({ x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, transparent: true, frame: false, resizable: false, movable: false, focusable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, type: 'toolbar', backgroundColor: '#00000000', title: 'lucianland-ide cursor',
     webPreferences: { preload: path.join(__dirname, 'cursor-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false } });
   win.setAlwaysOnTop(true, 'screen-saver'); win.setIgnoreMouseEvents(true); win.setBounds(d.bounds);
   o = { win, ready: false, queue: [], display: d };
@@ -166,7 +166,7 @@ function cursorEvent(m) {
 }
 // ---------------------------------------------------------------- config / lifecycle
 function apply(next) {
-  cfg = { enabled: true, id: 'reva', scale: 0.75, wander: true, bubbles: true, quips: true, keepRunning: true, ...(next || {}) };
+  cfg = { enabled: true, id: 'blob', scale: 0.75, wander: true, bubbles: true, quips: true, keepRunning: true, ...(next || {}) };
   if (ctx.shot) return;
   if (cfg.enabled) { createPet(); createTray(); } else { destroyPet(); destroyTray(); }
   toPet('pet:cfg', fullCfg());
@@ -229,7 +229,7 @@ async function testCapture(file, code, wait) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); await sleep(400);
   if (!petWin || petWin.isDestroyed()) { console.log('no pet window'); return; }
   if (code) { const rv = await petWin.webContents.executeJavaScript(code.startsWith('@') ? fs.readFileSync(code.slice(1), 'utf8') : code); console.log('pet eval:', rv); }
-  if (process.env.REVA_TEST_CURSOR) { let n = 0; for (const pt of process.env.REVA_TEST_CURSOR.split(';')) { const [cx, cy] = pt.split(',').map(Number); ctx.pc.bus.emit('cursor', { x: cx, y: cy, action: 'click', label: 'Click ' + (++n) }); await sleep(1100); ctx.pc.bus.emit('cursor', { ripple: true }); await sleep(250); let k = 0; for (const o of curWins.values()) { if (o.win.isDestroyed() || !o.win.isVisible()) continue; const b = o.win.getBounds(); console.log('overlay', JSON.stringify(b)); fs.writeFileSync(file + '.cursor' + n + '-' + (++k) + '.png', (await o.win.webContents.capturePage()).toPNG()); } } }
+  if (process.env.IDE_TEST_CURSOR) { let n = 0; for (const pt of process.env.IDE_TEST_CURSOR.split(';')) { const [cx, cy] = pt.split(',').map(Number); ctx.pc.bus.emit('cursor', { x: cx, y: cy, action: 'click', label: 'Click ' + (++n) }); await sleep(1100); ctx.pc.bus.emit('cursor', { ripple: true }); await sleep(250); let k = 0; for (const o of curWins.values()) { if (o.win.isDestroyed() || !o.win.isVisible()) continue; const b = o.win.getBounds(); console.log('overlay', JSON.stringify(b)); fs.writeFileSync(file + '.cursor' + n + '-' + (++k) + '.png', (await o.win.webContents.capturePage()).toPNG()); } } }
   await sleep(wait); const img = await petWin.webContents.capturePage(); fs.writeFileSync(file, img.toPNG()); console.log('pet bounds', JSON.stringify(petWin.getBounds()));
 }
 

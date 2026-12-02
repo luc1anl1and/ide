@@ -1,16 +1,17 @@
 // Settings UI + live application
 window.applyBrand = function () {
-  const s = A.settings; const name = s.brandName || 'hyper-ide';
+  const s = A.settings; const name = s.brandName || 'lucianland ide';
   $('#brand-name').textContent = name; document.title = name;
   const lg = $('#brand-logo'); lg.innerHTML = '';
-  lg.classList.toggle('ph', !A.logo); if (A.logo) lg.append(h('img', { src: A.logo })); else lg.textContent = (name[0] || 'R').toUpperCase();
-  const wl = $('#welcome .wl'); if (wl) { wl.innerHTML = ''; wl.classList.toggle('ph', !A.logo); if (A.logo) wl.append(h('img', { src: A.logo })); else wl.textContent = (name[0] || 'R').toUpperCase(); }
+  lg.classList.toggle('ph', !A.logo); if (A.logo) lg.append(h('img', { src: A.logo })); else lg.textContent = (name[0] || 'L').toUpperCase();
+  const wl = $('#welcome .wl'); if (wl) { wl.innerHTML = ''; wl.classList.toggle('ph', !A.logo); if (A.logo) wl.append(h('img', { src: A.logo })); else wl.textContent = (name[0] || 'L').toUpperCase(); }
   const wh = $('#welcome h1'); if (wh) wh.textContent = name;
 };
 
 window.applySettings = function (k) {
   const s = A.settings, r = document.documentElement;
   if (!k || k === 'theme' || k === 'accent') {
+    if (!THEMES[s.theme]) s.theme = 'lucid';
     applyTheme(s.theme, s.accent);
     if (window.monaco && monaco.editor && monaco.editor.defineTheme && window.__monacoReady) { defineMonacoThemes(monaco, s.accent); monaco.editor.setTheme('am-' + s.theme); }
     api.win.overlay({ color: getComputedStyle(r).getPropertyValue('--bg').trim(), symbolColor: getComputedStyle(r).getPropertyValue('--fg2').trim() });

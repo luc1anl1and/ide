@@ -1,4 +1,4 @@
-:root { --bg: #0e0b14; --bg1: #15111d; --bg2: #1d1828; --bg3: #272034; --fg: #f3effa; --fg2: #c9c1d8; --fg3: #8d849f; --hair: rgba(255,255,255,.09); --accent: #8b5cf6; --bad: #f87171; --warn: #fbbf24; --ui-font: "Inter Variable", "Segoe UI", system-ui, sans-serif; }
+:root { --bg: #0c0d10; --bg1: #121418; --bg2: #191c21; --bg3: #23272e; --fg: #eef0f2; --fg2: #c3c8cf; --fg3: #848b95; --hair: rgba(255,255,255,.09); --accent: #3ddc97; --bad: #f87171; --warn: #fbbf24; --ui-font: "Inter Variable", "Segoe UI", system-ui, sans-serif; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font: 13px/1.45 var(--ui-font); color: var(--fg); user-select: none; -webkit-font-smoothing: antialiased; }
 .hidden { display: none !important; }

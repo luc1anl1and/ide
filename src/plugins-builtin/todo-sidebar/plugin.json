@@ -3,10 +3,10 @@
   "name": "TODO Sidebar",
   "version": "1.0.0",
   "description": "A sidebar panel listing every TODO / FIXME / HACK comment in the workspace. Click one to jump to it.",
-  "author": "Reva",
+  "author": "lucianland ide",
   "icon": "list",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "activation": ["onStartup"],
   "permissions": ["workspace.read"],
   "contributes": {

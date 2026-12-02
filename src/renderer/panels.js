@@ -14,8 +14,12 @@
   const inDock = (where) => PANELS.filter(([id]) => dockOf(id) === where && !popped().has(id));
   let currentR = null;
   function navBar(where, cur) {
-    const badge = (id) => (id === 'agents' && Agents.count() ? '<i class="nb">' + Agents.count() + '</i>' : '');
-    return h('div', { class: 'seg-nav' }, inDock(where).map(([id]) => h('button', { class: id === cur ? 'on' : '', 'data-p': id, title: 'Right-click to move or pop out', onclick: () => Panels.show(id), oncontextmenu: (e) => { e.preventDefault(); dockMenu(e.clientX, e.clientY, id); }, html: LABEL[id] + badge(id) })));
+    return h('div', { class: 'seg-nav' }, inDock(where).map(([id, , full]) => h('button', { class: id === cur ? 'on' : '', 'data-p': id, title: full + ' (right-click to move or pop out)', onclick: () => Panels.show(id), oncontextmenu: (e) => { e.preventDefault(); dockMenu(e.clientX, e.clientY, id); }, html: navHtml(id) })));
+  }
+  // rail button content: icon, short label, optional count badge
+  function navHtml(id) {
+    const p = PANELS.find((x) => x[0] === id); const n = id === 'agents' ? Agents.count() : 0;
+    return '<span class="ri">' + icon(p ? p[1] : 'folder') + '</span><span class="rl">' + LABEL[id] + '</span>' + (n ? '<i class="nb">' + n + '</i>' : '');
   }
   function dockMenu(x, y, id) {
     const left = dockOf(id) === 'left';
@@ -93,7 +97,7 @@
             this.sel = full;
             if (e.dir) { open ? this.expanded.delete(full) : this.expanded.add(full); await this.render(); } else { window.openFile(full); this.render(); }
           });
-          n.addEventListener('dragstart', (ev) => { ev.dataTransfer.setData('text/reva-path', full); });
+          n.addEventListener('dragstart', (ev) => { ev.dataTransfer.setData('text/ide-path', full); });
           n.addEventListener('contextmenu', (ev) => { ev.preventDefault(); this.menu(ev, full, e.dir); });
           frag.append(n);
           if (open) await walk(full, depth + 1);
@@ -119,7 +123,7 @@
         { label: 'Rename…', run: async () => { const n = await promptBox('Rename', basename(full)); if (n && n !== basename(full)) { const r = await api.fs.rename({ from: full, to: joinp(dirname(full), n) }); r.ok ? this.refresh() : toast(r.error, true); } } },
         { label: 'Copy Path', run: () => navigator.clipboard.writeText(full) },
         { label: 'Reveal in File Explorer', run: () => api.fs.reveal(full) },
-        ...(window.RevaPlugins ? RevaPlugins.explorerMenuItems(full, isDir) : []),
+        ...(window.IdePlugins ? IdePlugins.explorerMenuItems(full, isDir) : []),
         '-',
         { label: 'Delete', danger: true, run: async () => { if (await confirmBox('Delete', `Move “${basename(full)}” to the Recycle Bin?`, 'Delete', true)) { const r = await api.fs.trash(full); r.ok ? this.refresh() : toast(r.error, true); } } },
       ]);
@@ -153,14 +157,14 @@
   };
 
   // ---------- Sessions ----------
-  // ---------- Chats: Reva's own saved chats + history of the CLIs (Claude / Codex / OpenCode) ----------
+  // ---------- Chats: lucianland ide's own saved chats + history of the CLIs (Claude / Codex / OpenCode) ----------
   const Sessions = {
     all: null, filter: 'all', source: 'all', q: '', group: 'provider', loading: false, collapsed: new Set(),
     panel() {
       const out = h('div', { class: 'panel-body chats' });
       const src = h('div', { class: 'seg sm' }); const chips = h('div', { class: 'chips-row' });
       const search = h('input', { class: 'inp', placeholder: 'Search chats…', value: this.q, oninput: () => { this.q = search.value.toLowerCase(); draw(); } });
-      const drawSrc = () => { src.innerHTML = ''; [['all', 'All'], ['reva', 'hyper-ide'], ['cli', 'CLI history']].forEach(([v, l]) => src.append(h('button', { class: this.source === v ? 'on' : '', title: v === 'reva' ? 'Chats saved by this app, in its own folder' : v === 'cli' ? 'History read from Claude, Codex and OpenCode themselves — including chats started in a terminal' : '', onclick: () => { this.source = v; drawSrc(); draw(); } }, l))); };
+      const drawSrc = () => { src.innerHTML = ''; [['all', 'All'], ['local', 'lucianland ide'], ['cli', 'CLI history']].forEach(([v, l]) => src.append(h('button', { class: this.source === v ? 'on' : '', title: v === 'ide' ? 'Chats saved by this app, in its own folder' : v === 'cli' ? 'History read from Claude, Codex and OpenCode themselves — including chats started in a terminal' : '', onclick: () => { this.source = v; drawSrc(); draw(); } }, l))); };
       const drawChips = () => {
         chips.innerHTML = '';
         [['all', 'All agents', null], ...PROV_IDS.map((id) => [id, PROV[id].name, PROV[id].logo])].forEach(([id, label, logo]) =>
@@ -168,7 +172,7 @@
       };
       const open = (s) => {
         const cwd = s.cwd && s.cwd.toLowerCase() !== (A.ws || '').toLowerCase() ? s.cwd : null;
-        Chat.new({ provider: s.provider, title: s.title.slice(0, 30), cwd, revaId: s.source === 'reva' ? s.id : null, resume: s.source === 'reva' ? (s.sessionId || null) : s.id });
+        Chat.new({ provider: s.provider, title: s.title.slice(0, 30), cwd, savedId: s.source === 'local' ? s.id : null, resume: s.source === 'local' ? (s.sessionId || null) : s.id });
         App.toggleChat(true);
       };
       const item = (s) => {
@@ -176,8 +180,8 @@
         const model = s.model ? String(s.model).replace(/^claude-/, '').replace(/-\d{8}$/, '') : '';
         const row = h('div', { class: 'item chat-item', title: (s.cwd || '') + '\n' + s.id, onclick: () => open(s) },
           h('span', { class: 'av', html: P.logo }),
-          h('div', { class: 'ci' }, h('div', { class: 'it1' }, s.title), h('div', { class: 'it2' }, [s.source === 'reva' ? 'hyper-ide' : null, model, s.cwd ? basename(s.cwd) : null, timeAgo(s.updatedAt)].filter(Boolean).join(' · '))),
-          s.source === 'reva' ? h('button', { class: 'icon-btn sm del', title: 'Delete this saved chat', html: icon('trash'), onclick: async (e) => { e.stopPropagation(); if (!(await confirmBox('Delete chat', `Delete “${s.title}” from hyper-ide’s saved chats? The agent’s own history is not touched.`, 'Delete', true))) return; await api.chats.delete(s.id); this.all = this.all.filter((x) => x !== s); draw(); } }) : null);
+          h('div', { class: 'ci' }, h('div', { class: 'it1' }, s.title), h('div', { class: 'it2' }, [s.source === 'local' ? 'lucianland ide' : null, model, s.cwd ? basename(s.cwd) : null, timeAgo(s.updatedAt)].filter(Boolean).join(' · '))),
+          s.source === 'local' ? h('button', { class: 'icon-btn sm del', title: 'Delete this saved chat', html: icon('trash'), onclick: async (e) => { e.stopPropagation(); if (!(await confirmBox('Delete chat', `Delete “${s.title}” from lucianland-ide’s saved chats? The agent’s own history is not touched.`, 'Delete', true))) return; await api.chats.delete(s.id); this.all = this.all.filter((x) => x !== s); draw(); } }) : null);
         return row;
       };
       const draw = () => {
@@ -189,7 +193,7 @@
         }
         if (this.loading && !this.all) { out.append(h('div', { class: 'empty' }, h('span', { class: 'spin' }), h('div', { style: { marginTop: '8px' } }, 'Loading chats…'))); return; }
         const list = (this.all || []).filter((s) => PROV[s.provider] && (this.filter === 'all' || s.provider === this.filter) && (this.source === 'all' || s.source === this.source) && (!this.q || (s.title + ' ' + (s.cwd || '')).toLowerCase().includes(this.q)));
-        if (!list.length) { out.append(h('div', { class: 'empty' }, this.all ? (this.source === 'reva' ? 'No saved hyper-ide chats yet — they appear here as you chat' : 'No chats found') : 'Nothing to show')); return; }
+        if (!list.length) { out.append(h('div', { class: 'empty' }, this.all ? (this.source === 'local' ? 'No saved lucianland ide chats yet — they appear here as you chat' : 'No chats found') : 'Nothing to show')); return; }
         const groups = new Map();
         for (const s of list) { const k = this.group === 'provider' ? s.provider : this.group === 'project' ? (s.cwd ? basename(s.cwd) : 'No project') : dayLabel(s.updatedAt); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
         const order = this.group === 'provider' ? PROV_IDS.filter((p) => groups.has(p)) : [...groups.keys()];
@@ -208,7 +212,7 @@
       const groupBtn = h('button', { class: 'icon-btn', title: 'Group by agent / project / date', html: icon('list'), onclick: (e) => Combo.open(e.currentTarget, { title: 'Group by', width: 200, value: this.group, items: [{ value: 'provider', label: 'Agent' }, { value: 'project', label: 'Project' }, { value: 'date', label: 'Date' }], onPick: (v) => { this.group = v; this.collapsed.clear(); draw(); } }) });
       drawSrc(); drawChips(); if (this.all) draw(); else load();
       return [h('div', { class: 'panel-head' }, h('span', null, 'Chats'), h('div', { class: 'acts' }, groupBtn,
-        h('button', { class: 'icon-btn', title: 'Open hyper-ide’s chat folder', html: icon('folder'), onclick: async () => api.fs.reveal(await api.chats.dir()) }),
+        h('button', { class: 'icon-btn', title: 'Open lucianland ide’s chat folder', html: icon('folder'), onclick: async () => api.fs.reveal(await api.chats.dir()) }),
         h('button', { class: 'icon-btn', title: 'New chat', html: icon('plus'), onclick: () => Chat.new() }), h('button', { class: 'icon-btn', title: 'Refresh', html: icon('refresh'), onclick: () => load(true) }))),
         h('div', { class: 'sbox' }, search), h('div', { class: 'sbox tight' }, src), chips, out];
     },
@@ -311,7 +315,7 @@
     touch() {
       clearTimeout(this.t);
       this.t = setTimeout(() => {
-        const n = this.count(); $$('.seg-nav button[data-p="agents"]').forEach((b) => { b.innerHTML = 'Agents' + (n ? `<i class="nb">${n}</i>` : ''); });
+        $$('.seg-nav button[data-p="agents"]').forEach((b) => { b.innerHTML = navHtml('agents'); });
         if (Panels.visible('agents') && $('#ag-body')) this.render();
       }, 120);
     },

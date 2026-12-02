@@ -1,8 +1,8 @@
 # Cookbook
 
-Seventeen small plugins, each one complete (`plugin.json` + code, 40 lines or fewer) and **tested** by installing it into a throw-away Reva profile and asserting its effect (41 assertions, all passing on Reva 0.4.0; screenshots below).
+Seventeen small plugins, each one complete (`plugin.json` + code, 40 lines or fewer) and **tested** by installing it into a throw-away lucianland ide profile and asserting its effect (41 assertions, all passing on lucianland ide 0.4.0; screenshots below).
 
-**To try one:** create a folder named like the `id`, save the files in it, then *Plugins > Install from folder...* (or copy the folder into `%APPDATA%\Reva\plugins`) and enable it. Reva asks you to approve the permissions it lists.
+**To try one:** create a folder named like the `id`, save the files in it, then *Plugins > Install from folder...* (or copy the folder into `%APPDATA%\lucianland ide\plugins`) and enable it. lucianland ide asks you to approve the permissions it lists.
 
 1. [Status bar clock](#1-status-bar-clock)
 2. [A command that inserts a timestamp](#2-a-command-that-inserts-a-timestamp)
@@ -16,7 +16,7 @@ Seventeen small plugins, each one complete (`plugin.json` + code, 40 lines or fe
 10. [An agent tool that reads a project's package.json scripts](#10-an-agent-tool-that-reads-a-projects-packagejson-scripts)
 11. [A save hook](#11-a-save-hook)
 12. [A file action in the Explorer context menu](#12-a-file-action-in-the-explorer-context-menu)
-13. [Using reva.fetch](#13-using-revafetch)
+13. [Using ide.fetch](#13-using-idefetch)
 14. [A persistent storage counter](#14-a-persistent-storage-counter)
 15. [A settings form](#15-a-settings-form)
 16. [A preview helper that opens localhost](#16-a-preview-helper-that-opens-localhost)
@@ -35,7 +35,7 @@ A live clock at the right end of the status bar. Shows a timer that must be clea
   "version": "1.0.0",
   "description": "A clock in the status bar.",
   "main": "index.js",
-  "reva": ">=0.3.0"
+  "ide": ">=0.3.0"
 }
 ```
 
@@ -44,8 +44,8 @@ A live clock at the right end of the status bar. Shows a timer that must be clea
 ```js
 let timer;   // module scope: timers are NOT cleaned up automatically
 
-exports.activate = (reva) => {
-  const item = reva.ui.addStatusItem({ id: 'clock', align: 'right', icon: 'history', tooltip: 'Local time' });
+exports.activate = (ide) => {
+  const item = ide.ui.addStatusItem({ id: 'clock', align: 'right', icon: 'history', tooltip: 'Local time' });
   const tick = () => item.update({ text: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
   tick();
   timer = setInterval(tick, 15000);
@@ -69,7 +69,7 @@ Palette command + keyboard shortcut (`Ctrl+Alt+T`) that types the current local 
   "version": "1.0.0",
   "description": "Inserts the current date and time at the cursor (Ctrl+Alt+T).",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["workspace.write"],
   "contributes": {
     "commands": [{ "id": "insert", "title": "Insert Timestamp", "keybinding": "Ctrl+Alt+T" }]
@@ -80,10 +80,10 @@ Palette command + keyboard shortcut (`Ctrl+Alt+T`) that types the current local 
 `insert-timestamp/index.js`
 
 ```js
-exports.activate = (reva) => {
-  reva.commands.register('insert', () => {
+exports.activate = (ide) => {
+  ide.commands.register('insert', () => {
     const stamp = new Date().toLocaleString('sv-SE');
-    reva.editor.insertText(stamp);   // throws "No editor is open" when there is no editor; Reva shows it as a toast
+    ide.editor.insertText(stamp);   // throws "No editor is open" when there is no editor; lucianland ide shows it as a toast
   });
 };
 ```
@@ -103,7 +103,7 @@ A panel next to *Files* that counts files and lines per extension using `findFil
   "version": "1.0.0",
   "description": "Sidebar panel: files and lines per extension (no git needed).",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["workspace.read"],
   "contributes": {
     "sidebarPanels": [{ "id": "stats", "title": "File Stats", "icon": "gauge" }]
@@ -114,18 +114,18 @@ A panel next to *Files* that counts files and lines per extension using `findFil
 `file-stats/index.js`
 
 ```js
-exports.activate = (reva) => {
-  const { h } = reva.ui;
-  reva.ui.addSidebarPanel({
+exports.activate = (ide) => {
+  const { h } = ide.ui;
+  ide.ui.addSidebarPanel({
     id: 'stats', title: 'File Stats', icon: 'gauge',
     async render(box) {
-      if (!reva.workspace.root) { box.replaceChildren(h('div', { class: 'empty' }, 'Open a folder first')); return; }
+      if (!ide.workspace.root) { box.replaceChildren(h('div', { class: 'empty' }, 'Open a folder first')); return; }
       box.replaceChildren(h('div', { class: 'empty' }, 'Counting...'));
-      const files = await reva.workspace.findFiles('**/*.{js,ts,py,md,json,html,css}', { max: 300 });
+      const files = await ide.workspace.findFiles('**/*.{js,ts,py,md,json,html,css}', { max: 300 });
       const by = {};
       for (const f of files) {
         const ext = f.split('.').pop().toLowerCase();
-        const lines = (await reva.workspace.readFile(f)).split('\n').length;
+        const lines = (await ide.workspace.readFile(f)).split('\n').length;
         const row = (by[ext] = by[ext] || { files: 0, lines: 0 });
         row.files++; row.lines += lines;
       }
@@ -140,7 +140,6 @@ exports.activate = (reva) => {
 
 **Verified:** Opening the panel listed `.js`, `.md`, `.html`, `.json`, `.py` rows. Screenshot below.
 
-![A sidebar panel with file statistics (no git)](img/recipes-file-stats-fixme.png)
 
 ## 4. A TODO scanner
 
@@ -155,7 +154,7 @@ A command that searches the workspace for `TODO`/`FIXME` comments, lets you pick
   "version": "1.0.0",
   "description": "Command that lists TODO/FIXME comments and jumps to the one you pick.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["workspace.read"],
   "contributes": { "commands": [{ "id": "scan", "title": "TODO Picker: Find TODOs" }] }
 }
@@ -164,16 +163,16 @@ A command that searches the workspace for `TODO`/`FIXME` comments, lets you pick
 `todo-picker/index.js`
 
 ```js
-exports.activate = (reva) => {
-  reva.commands.register('scan', async () => {
-    const hits = [...await reva.workspace.search('TODO', { max: 200 }), ...await reva.workspace.search('FIXME', { max: 200 })]
+exports.activate = (ide) => {
+  ide.commands.register('scan', async () => {
+    const hits = [...await ide.workspace.search('TODO', { max: 200 }), ...await ide.workspace.search('FIXME', { max: 200 })]
       .filter((x) => /\b(TODO|FIXME)\b/.test(x.text));
-    if (!hits.length) return reva.ui.toast('No TODO or FIXME found');
-    const rel = (p) => p.slice(reva.workspace.root.length + 1);
-    const pick = await reva.ui.quickPick(
+    if (!hits.length) return ide.ui.toast('No TODO or FIXME found');
+    const rel = (p) => p.slice(ide.workspace.root.length + 1);
+    const pick = await ide.ui.quickPick(
       hits.map((x) => ({ label: x.text.trim(), description: rel(x.file) + ':' + x.line, value: x })),
       { title: hits.length + ' TODO/FIXME comments' });
-    if (pick) await reva.editor.openFile(pick.file, pick.line);
+    if (pick) await ide.editor.openFile(pick.file, pick.line);
   });
 };
 ```
@@ -192,7 +191,7 @@ A theme is a JSON file referenced from the manifest, no `main` needed. UI colour
   "name": "Ocean Theme",
   "version": "1.0.0",
   "description": "A deep blue dark theme. No code.",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "contributes": { "themes": [{ "id": "deep", "name": "Ocean Deep", "file": "themes/deep.json" }] }
 }
 ```
@@ -212,7 +211,6 @@ A theme is a JSON file referenced from the manifest, no `main` needed. UI colour
 
 **Verified:** The theme registered as `p-ocean-theme-deep` and applying it recoloured the UI and editor. Screenshot below.
 
-![A custom theme (no code)](img/recipes-theme-language-clock.png)
 
 ## 6. Snippets
 
@@ -226,7 +224,7 @@ Declarative snippets in VS Code format: type `tbl`, `todo`, `task` or `link` in 
   "name": "Markdown Snippets",
   "version": "1.0.0",
   "description": "Type 'tbl', 'todo' or 'link' in a Markdown file and accept the completion.",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "contributes": { "snippets": [{ "language": "markdown", "file": "snippets.json" }] }
 }
 ```
@@ -256,7 +254,7 @@ The manifest declares the language (id, extension, bracket/comment configuration
   "version": "1.0.0",
   "description": "Adds a tiny .rvl language with syntax highlighting and a hover.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "contributes": {
     "languages": [{ "id": "rvl", "extensions": [".rvl"], "aliases": ["RVL"], "configuration": "language.json" }]
   }
@@ -276,8 +274,8 @@ The manifest declares the language (id, extension, bracket/comment configuration
 `rvl-language/index.js`
 
 ```js
-exports.activate = (reva) => {
-  reva.editor.registerTokenizer('rvl', {
+exports.activate = (ide) => {
+  ide.editor.registerTokenizer('rvl', {
     keywords: ['let', 'fn', 'if', 'else', 'return', 'print'],
     tokenizer: {
       root: [
@@ -289,13 +287,12 @@ exports.activate = (reva) => {
       ],
     },
   });
-  reva.editor.registerHoverProvider('rvl', { provideHover: ({ word }) => (word === 'fn' ? '**fn** declares a function' : null) });
+  ide.editor.registerHoverProvider('rvl', { provideHover: ({ word }) => (word === 'fn' ? '**fn** declares a function' : null) });
 };
 ```
 
 **Verified:** A `.rvl` file opened as language `rvl`, keywords/strings/numbers were tokenised, and the hover on `fn` showed the text. (Screenshot above, on the code editor.)
 
-![A language with a tokenizer and hover](img/recipes-theme-language-clock.png)
 
 ## 8. A formatter
 
@@ -310,7 +307,7 @@ Registers a *Format Document* provider for plain-text files that trims trailing 
   "version": "1.0.0",
   "description": "Format Document on plain text: trims trailing spaces and ends the file with one newline.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["workspace.write"]
 }
 ```
@@ -318,9 +315,9 @@ Registers a *Format Document* provider for plain-text files that trims trailing 
 `trim-formatter/index.js`
 
 ```js
-exports.activate = (reva) => {
-  reva.editor.registerFormatter('plaintext', (text, { path }) => {
-    reva.log.info('formatting', path);
+exports.activate = (ide) => {
+  ide.editor.registerFormatter('plaintext', (text, { path }) => {
+    ide.log.info('formatting', path);
     return text.split('\n').map((l) => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n*$/, '\n');
   });
 };
@@ -341,7 +338,7 @@ Typing `/review security` in the chat sends a full code-review prompt that names
   "version": "1.0.0",
   "description": "/review [focus] expands into a detailed code-review prompt that includes the open file.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["chat", "workspace.read"],
   "contributes": { "slashCommands": [{ "name": "review", "description": "Review the open file" }] }
 }
@@ -350,13 +347,13 @@ Typing `/review security` in the chat sends a full code-review prompt that names
 `prompt-rewriter/index.js`
 
 ```js
-exports.activate = (reva) => {
-  reva.chat.registerSlashCommand({
+exports.activate = (ide) => {
+  ide.chat.registerSlashCommand({
     name: 'review',
     description: 'Review the open file',
     run(args) {
-      const f = reva.editor.activeFile();
-      if (!f) { reva.ui.toast('Open a file first', 'error'); return; }   // returning nothing = send nothing
+      const f = ide.editor.activeFile();
+      if (!f) { ide.ui.toast('Open a file first', 'error'); return; }   // returning nothing = send nothing
       return `Review ${f.path} for bugs, unclear names and missing error handling.` +
         (args ? ` Focus on: ${args}.` : '') + ' List findings by severity, then propose minimal fixes.';
     },
@@ -379,7 +376,7 @@ A read-only tool agents can call as `npm-scripts__list_scripts`. Declared in the
   "version": "1.0.0",
   "description": "Gives agents a read-only tool that lists the npm scripts of the open project.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["agents", "workspace.read"],
   "contributes": {
     "agentTools": [{
@@ -395,15 +392,15 @@ A read-only tool agents can call as `npm-scripts__list_scripts`. Declared in the
 `npm-scripts/index.js`
 
 ```js
-exports.activate = (reva) => {
-  reva.agents.registerTool({
+exports.activate = (ide) => {
+  ide.agents.registerTool({
     name: 'list_scripts',
     description: "Lists the scripts in the open project's package.json (name and command). Call before guessing how to build, test or start the project.",
     inputSchema: { type: 'object', properties: { package: { type: 'string', description: 'Relative folder of a sub-package (default: workspace root)' } } },
     readOnly: true,
     handler: async ({ package: dir = '.' }) => {
-      if (!reva.workspace.root) throw new Error('No workspace folder is open');
-      const raw = await reva.workspace.readFile(dir.replace(/\/$/, '') + '/package.json');
+      if (!ide.workspace.root) throw new Error('No workspace folder is open');
+      const raw = await ide.workspace.readFile(dir.replace(/\/$/, '') + '/package.json');
       const pkg = JSON.parse(raw.replace(/^\uFEFF/, ''));   // Windows editors often write a BOM
       const lines = Object.entries(pkg.scripts || {}).map(([k, v]) => `${k}: ${v}`);
       return lines.length ? `${pkg.name || '(unnamed)'}\n` + lines.join('\n') : 'No scripts in package.json';
@@ -427,7 +424,7 @@ exports.activate = (reva) => {
   "version": "1.0.0",
   "description": "Strips trailing spaces before every save and logs after it.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["workspace.read", "workspace.write"]
 }
 ```
@@ -435,14 +432,14 @@ exports.activate = (reva) => {
 `save-hook/index.js`
 
 ```js
-exports.activate = (reva) => {
-  reva.editor.onWillSave(({ path, isActive }) => {
+exports.activate = (ide) => {
+  ide.editor.onWillSave(({ path, isActive }) => {
     if (!isActive) return;                       // setText only works on the visible editor
-    const f = reva.editor.activeFile();
+    const f = ide.editor.activeFile();
     const clean = f.text.replace(/[ \t]+$/gm, '');
-    if (clean !== f.text) reva.editor.setText(clean);   // runs BEFORE the file is written
+    if (clean !== f.text) ide.editor.setText(clean);   // runs BEFORE the file is written
   });
-  reva.editor.onDidSave((path) => reva.log.info('saved', path));   // runs AFTER
+  ide.editor.onDidSave((path) => ide.log.info('saved', path));   // runs AFTER
 };
 ```
 
@@ -461,7 +458,7 @@ Right-click a `.js`, `.ts` or `.py` file > **Count Lines**. A `fileActions` entr
   "version": "1.0.0",
   "description": "Right-click a .js/.ts/.py file in the Explorer: Count Lines.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["workspace.read"],
   "contributes": {
     "commands": [{ "id": "countLines", "title": "Count Lines in File" }],
@@ -473,20 +470,20 @@ Right-click a `.js`, `.ts` or `.py` file > **Count Lines**. A `fileActions` entr
 `line-counter/index.js`
 
 ```js
-exports.activate = (reva) => {
+exports.activate = (ide) => {
   // file actions call the command with the absolute path of the clicked item
-  reva.commands.register('countLines', async (fullPath) => {
-    const text = await reva.workspace.readFile(fullPath);
-    reva.ui.toast(fullPath.split('\\').pop() + ': ' + text.split('\n').length + ' lines');
+  ide.commands.register('countLines', async (fullPath) => {
+    const text = await ide.workspace.readFile(fullPath);
+    ide.ui.toast(fullPath.split('\\').pop() + ': ' + text.split('\n').length + ' lines');
   });
 };
 ```
 
 **Verified:** The item appeared for `app.js` and not for `plain.txt`; running it toasted `app.js: N lines`.
 
-## 13. Using reva.fetch
+## 13. Using ide.fetch
 
-Fetches a line of text with `reva.fetch` (runs in the main process: no CORS) and puts it in the status bar. The URL is a setting (*Plugins > Zen Fetch > Settings*). Needs `network`; pointing the URL at `http://127.0.0.1:...` fails with `Blocked: ...` unless you also add `network.local`.
+Fetches a line of text with `ide.fetch` (runs in the main process: no CORS) and puts it in the status bar. The URL is a setting (*Plugins > Zen Fetch > Settings*). Needs `network`; pointing the URL at `http://127.0.0.1:...` fails with `Blocked: ...` unless you also add `network.local`.
 
 `zen-fetch/plugin.json`
 
@@ -497,7 +494,7 @@ Fetches a line of text with `reva.fetch` (runs in the main process: no CORS) and
   "version": "1.0.0",
   "description": "Fetches a line of text from a URL (setting) and shows it in the status bar.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["network"],
   "contributes": {
     "commands": [{ "id": "fetch", "title": "Zen Fetch: Get Quote" }],
@@ -509,14 +506,14 @@ Fetches a line of text with `reva.fetch` (runs in the main process: no CORS) and
 `zen-fetch/index.js`
 
 ```js
-exports.activate = (reva) => {
-  const item = reva.ui.addStatusItem({ id: 'zen', align: 'left', text: '' });
-  reva.commands.register('fetch', async () => {
-    const res = await reva.fetch(reva.settings.get('url'), { headers: { 'user-agent': 'reva-plugin' }, timeout: 8000 });
+exports.activate = (ide) => {
+  const item = ide.ui.addStatusItem({ id: 'zen', align: 'left', text: '' });
+  ide.commands.register('fetch', async () => {
+    const res = await ide.fetch(ide.settings.get('url'), { headers: { 'user-agent': 'ide-plugin' }, timeout: 8000 });
     if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);   // shown as a toast + logged
     const text = (await res.text()).trim();
     item.update({ text: text.slice(0, 60), tooltip: text });
-    reva.log.info('fetched', res.status, res.headers.get('content-type'));
+    ide.log.info('fetched', res.status, res.headers.get('content-type'));
   });
 };
 ```
@@ -525,7 +522,7 @@ exports.activate = (reva) => {
 
 ## 14. A persistent storage counter
 
-`reva.storage` is a per-plugin JSON store on disk. This counts activations across restarts and reloads and shows them in the status bar.
+`ide.storage` is a per-plugin JSON store on disk. This counts activations across restarts and reloads and shows them in the status bar.
 
 `launch-counter/plugin.json`
 
@@ -534,20 +531,20 @@ exports.activate = (reva) => {
   "id": "launch-counter",
   "name": "Launch Counter",
   "version": "1.0.0",
-  "description": "Counts how many times Reva started with this plugin on (persistent storage).",
+  "description": "Counts how many times lucianland ide started with this plugin on (persistent storage).",
   "main": "index.js",
-  "reva": ">=0.3.0"
+  "ide": ">=0.3.0"
 }
 ```
 
 `launch-counter/index.js`
 
 ```js
-exports.activate = async (reva) => {
-  const n = (await reva.storage.get('launches', 0)) + 1;   // second argument = default
-  await reva.storage.set('launches', n);                    // stored in <userData>\plugin-data\launch-counter\storage.json
-  reva.ui.addStatusItem({ id: 'n', align: 'right', text: 'launch #' + n, tooltip: 'Stored with reva.storage' });
-  reva.log.info('keys', await reva.storage.keys());
+exports.activate = async (ide) => {
+  const n = (await ide.storage.get('launches', 0)) + 1;   // second argument = default
+  await ide.storage.set('launches', n);                    // stored in <userData>\plugin-data\launch-counter\storage.json
+  ide.ui.addStatusItem({ id: 'n', align: 'right', text: 'launch #' + n, tooltip: 'Stored with ide.storage' });
+  ide.log.info('keys', await ide.storage.keys());
 };
 ```
 
@@ -555,7 +552,7 @@ exports.activate = async (reva) => {
 
 ## 15. A settings form
 
-Every setting type declared in `contributes.settings` gets a form in *Plugins > Installed > Details*. The command reads them with `reva.settings.all()`, and `onDidChange` reacts to edits.
+Every setting type declared in `contributes.settings` gets a form in *Plugins > Installed > Details*. The command reads them with `ide.settings.all()`, and `onDidChange` reacts to edits.
 
 `greeter/plugin.json`
 
@@ -566,7 +563,7 @@ Every setting type declared in `contributes.settings` gets a form in *Plugins > 
   "version": "1.0.0",
   "description": "Shows every setting type; the command greets using the values.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "contributes": {
     "commands": [{ "id": "greet", "title": "Greeter: Greet" }],
     "settings": [
@@ -584,23 +581,23 @@ Every setting type declared in `contributes.settings` gets a form in *Plugins > 
 `greeter/index.js`
 
 ```js
-exports.activate = (reva) => {
+exports.activate = (ide) => {
   const greet = () => {
-    const s = reva.settings.all();
+    const s = ide.settings.all();
     let msg = (s.style === 'fancy' ? '~ Hello, ' : 'Hello, ') + s.name + '!';
     msg = (s.loud ? msg.toUpperCase() : msg).repeat(s.times);
-    reva.ui.toast(msg);
+    ide.ui.toast(msg);
   };
-  reva.commands.register('greet', greet);
-  reva.settings.onDidChange((key, value) => reva.log.info('setting changed', key, value));
+  ide.commands.register('greet', greet);
+  ide.settings.onDidChange((key, value) => ide.log.info('setting changed', key, value));
 };
 ```
 
-**Verified:** Changing `name`, `loud`, `times` programmatically logged each change and the command toasted `HELLO, REVA!HELLO, REVA!`. The form is in the first screenshot of [README.md](README.md).
+**Verified:** Changing `name`, `loud`, `times` programmatically logged each change and the command toasted `HELLO, IDE!HELLO, IDE!`. The form is in the first screenshot of [README.md](README.md).
 
 ## 16. A preview helper that opens localhost
 
-Asks for a port and opens `http://localhost:<port>` in Reva's built-in browser preview. The command also accepts the port as an argument (`reva.commands.execute("open-localhost.open", 3000)`). Needs `preview`. Note that `open` can return before the page has finished loading (`url`/`title` may be empty).
+Asks for a port and opens `http://localhost:<port>` in lucianland ide's built-in browser preview. The command also accepts the port as an argument (`ide.commands.execute("open-localhost.open", 3000)`). Needs `preview`. Note that `open` can return before the page has finished loading (`url`/`title` may be empty).
 
 `open-localhost/plugin.json`
 
@@ -611,7 +608,7 @@ Asks for a port and opens `http://localhost:<port>` in Reva's built-in browser p
   "version": "1.0.0",
   "description": "Asks for a port and opens http://localhost:<port> in the built-in preview.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["preview"],
   "contributes": { "commands": [{ "id": "open", "title": "Open Localhost in Preview" }] }
 }
@@ -620,12 +617,12 @@ Asks for a port and opens `http://localhost:<port>` in Reva's built-in browser p
 `open-localhost/index.js`
 
 ```js
-exports.activate = (reva) => {
-  reva.commands.register('open', async (port) => {
-    port = port || await reva.ui.prompt('Port to preview', { value: '3000' });   // prompt() resolves to undefined/'' when cancelled
+exports.activate = (ide) => {
+  ide.commands.register('open', async (port) => {
+    port = port || await ide.ui.prompt('Port to preview', { value: '3000' });   // prompt() resolves to undefined/'' when cancelled
     if (!port) return;
-    const tab = await reva.preview.open({ url: 'http://localhost:' + port });     // -> { id, url, title }
-    reva.log.info('opened', tab);
+    const tab = await ide.preview.open({ url: 'http://localhost:' + port });     // -> { id, url, title }
+    ide.log.info('opened', tab);
     return tab;
   });
 };
@@ -633,7 +630,6 @@ exports.activate = (reva) => {
 
 **Verified:** With a local server on port 3987 the preview tab opened and rendered the page. Screenshot below (the red toast comes from the Zen Fetch recipe's localhost block).
 
-![A preview helper that opens localhost](img/recipes-preview-localhost.png)
 
 ## 17. Editor decorations
 
@@ -648,7 +644,7 @@ Highlights every line containing `FIXME` in the active editor with a red backgro
   "version": "1.0.0",
   "description": "Highlights lines containing FIXME in the active editor.",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "permissions": ["workspace.read"]
 }
 ```
@@ -656,23 +652,22 @@ Highlights every line containing `FIXME` in the active editor with a red backgro
 `fixme-highlight/index.js`
 
 ```js
-exports.activate = (reva) => {
-  const deco = reva.editor.decorate([]);
+exports.activate = (ide) => {
+  const deco = ide.editor.decorate([]);
   const paint = () => {
-    const f = reva.editor.activeFile();
+    const f = ide.editor.activeFile();
     const items = [];
     (f ? f.text.split('\n') : []).forEach((l, i) => {
       if (/FIXME/.test(l)) items.push({ line: i + 1, background: 'rgba(255,80,80,0.18)', message: 'FIXME' });
     });
     deco.set(items);
   };
-  reva.editor.onDidChangeActive(paint);
-  reva.editor.onDidChangeText(paint);
+  ide.editor.onDidChangeActive(paint);
+  ide.editor.onDidChangeText(paint);
   paint();
 };
 ```
 
 **Verified:** Line 4 of `app.js` (`// FIXME handle errors`) got the decoration. Screenshot below.
 
-![Editor decorations](img/recipes-file-stats-fixme.png)
 

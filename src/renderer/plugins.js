@@ -1,10 +1,10 @@
-// Reva plugin runtime (renderer). Loads plugins from the main process (src/plugins.js), evaluates their `main` script with a
-// per-plugin `reva` API object, and keeps every registration owned by the plugin so it can be removed again.
+// lucianland ide plugin runtime (renderer). Loads plugins from the main process (src/plugins.js), evaluates their `main` script with a
+// per-plugin `ide` API object, and keeps every registration owned by the plugin so it can be removed again.
 //
-// Public surface:  window.RevaPlugins  (see the object at the bottom). The manager UI lives in plugins-ui.js.
+// Public surface:  window.IdePlugins  (see the object at the bottom). The manager UI lives in plugins-ui.js.
 //
-// SECURITY: plugins are trusted code - they run in this renderer with the same power as Reva itself. `permissions` are
-// declared in plugin.json, approved by the user, and enforced on the `reva.*` API (clear errors), but this is NOT a sandbox.
+// SECURITY: plugins are trusted code - they run in this renderer with the same power as lucianland ide itself. `permissions` are
+// declared in plugin.json, approved by the user, and enforced on the `ide.*` API (clear errors), but this is NOT a sandbox.
 (function () {
   'use strict';
   const PAPI = () => (window.api && window.api.plugins) || window.apiPlugins;
@@ -23,7 +23,7 @@
     chat: ['Chat', 'Send messages, add slash commands and watch the chat'],
     agents: ['Agent tools', 'Give Claude, Codex and OpenCode new tools'],
     preview: ['Browser preview', 'Open the preview, take screenshots, read its console'],
-    settings: ['App settings', 'Read and change Reva\'s own settings and theme'],
+    settings: ['App settings', 'Read and change lucianland ide\'s own settings and theme'],
   };
 
   // ------------------------------------------------------------------ state
@@ -74,7 +74,7 @@
     try { await PAPI().setEnabled({ id: rec.id, enabled: false, scope: rec.source === 'workspace' ? 'project' : 'global', ws: A.ws }); rec.info.enabled = false; } catch { /* ignore */ }
     notify();
   }
-  /** Wrap a plugin callback: errors are logged, toasted once, counted; the call never throws into Reva (unless rethrow). */
+  /** Wrap a plugin callback: errors are logged, toasted once, counted; the call never throws into lucianland ide (unless rethrow). */
   function guard(rec, fn, label, rethrow) {
     return function (...a) {
       try {
@@ -102,7 +102,7 @@
     }
     return new RegExp('^' + re + '$', 'i');
   }
-  const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', '.next', '__pycache__', '.venv', 'target', '.reva']);
+  const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', '.next', '__pycache__', '.venv', 'target', '.lucianland']);
   async function walkFiles(root, re, max) {
     const out = [];
     async function walk(dir, depth) {
@@ -160,19 +160,19 @@
     return c.fn(...args);
   }
 
-  // ------------------------------------------------------------------ declarative contributions that touch Reva globals
+  // ------------------------------------------------------------------ declarative contributions that touch lucianland ide globals
   let langRegistered = new Set();
   function slugName(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function registerTheme(rec, json, localId, track) {
     if (!json || typeof json !== 'object' || !json.v || !json.t) throw new Error('theme must look like {name, dark, v:{...}, t:{...}}');
     const id = 'p-' + rec.id + '-' + slugName(localId || json.id || json.name || 'theme');
-    const base = THEMES.amethyst; const th = { name: json.name || localId || id, dark: json.dark !== false, v: { ...base.v, ...json.v }, t: { ...base.t, ...json.t }, plugin: rec.id };
+    const base = THEMES.lucid; const th = { name: json.name || localId || id, dark: json.dark !== false, v: { ...base.v, ...json.v }, t: { ...base.t, ...json.t }, plugin: rec.id };
     THEMES[id] = th;
     if (window.monaco && window.__monacoReady) defineMonacoThemes(monaco, A.settings.accent);
     if (A.settings.theme === id) applySettings('theme');
     const d = { dispose() {
       if (THEMES[id] !== th) return; delete THEMES[id];
-      if (A.settings.theme === id) { try { applyTheme('amethyst', A.settings.accent); if (window.monaco) monaco.editor.setTheme('am-amethyst'); } catch { /* ignore */ } } // visual fallback only; the saved preference stays
+      if (A.settings.theme === id) { try { applyTheme('lucid', A.settings.accent); if (window.monaco) monaco.editor.setTheme('am-lucid'); } catch { /* ignore */ } } // visual fallback only; the saved preference stays
       updateStatus && updateStatus();
     } };
     if (track) track(d); return { id, dispose: d.dispose };
@@ -246,8 +246,8 @@
     return cls;
   }
 
-  // ------------------------------------------------------------------ the `reva` object handed to a plugin
-  function createReva(rec) {
+  // ------------------------------------------------------------------ the `ide` object handed to a plugin
+  function createIdeApi(rec) {
     const pid = rec.id;
     const track = (d) => { rec.disposables.push(d); return d; };
     const disp = (fn) => { let done = false; return track({ dispose() { if (done) return; done = true; try { fn(); } catch { /* ignore */ } } }); };
@@ -257,7 +257,7 @@
     const def0 = (key) => { const s = rec.manifest.contributes.settings.find((x) => x.key === key); return s ? s.default : undefined; };
     const sApi = async (op, key, value) => { const r = await PAPI().storage({ id: pid, op, key, value }); if (!r.ok) throw new Error(r.error); return r; };
 
-    const reva = {
+    const ide = {
       id: pid, version: meta.appVersion, platform: meta.platform, pluginDir: rec.dir, manifest: JSON.parse(JSON.stringify(rec.manifest)),
 
       commands: {
@@ -413,8 +413,8 @@
         all() { const o = {}; for (const s of rec.manifest.contributes.settings) o[s.key] = s.default; return { ...o, ...pluginSettings(pid) }; },
         onDidChange(cb) { const set = settingCbs.get(pid) || settingCbs.set(pid, new Set()).get(pid); const f = g(cb, 'settings.onDidChange'); set.add(f); return disp(() => set.delete(f)); },
         app: {
-          get(key) { need('settings', 'read Reva settings'); const v = A.settings[key]; return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; },
-          set(key, v) { need('settings', 'change Reva settings'); if (key === 'plugins') throw new Error('Use reva.settings.set for plugin settings'); setSetting(key, v); },
+          get(key) { need('settings', 'read lucianland ide settings'); const v = A.settings[key]; return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; },
+          set(key, v) { need('settings', 'change lucianland ide settings'); if (key === 'plugins') throw new Error('Use ide.settings.set for plugin settings'); setSetting(key, v); },
         },
       },
 
@@ -433,7 +433,7 @@
 
       events: {
         on(name, cb) { const set = bus.get(name) || bus.set(name, new Set()).get(name); const f = g(cb, 'event ' + name); set.add(f); return disp(() => set.delete(f)); },
-        once(name, cb) { const d = reva.events.on(name, (...a) => { d.dispose(); return cb(...a); }); return d; },
+        once(name, cb) { const d = ide.events.on(name, (...a) => { d.dispose(); return cb(...a); }); return d; },
         emit(name, data) { for (const f of [...(bus.get(name) || [])]) f(data, pid); },
       },
 
@@ -448,7 +448,7 @@
         return { ok: r.status >= 200 && r.status < 300, status: r.status, statusText: r.statusText, url: r.url, headers: { get: (k) => r.headers[String(k).toLowerCase()] ?? null, all: r.headers }, text: async () => r.body, json: async () => JSON.parse(r.body), base64: async () => r.bodyBase64 || btoa(unescape(encodeURIComponent(r.body))) };
       },
     };
-    return reva;
+    return ide;
   }
 
   // ------------------------------------------------------------------ plugin settings (A.settings.plugins[id])
@@ -520,7 +520,7 @@
     const mod = panelModule(id); if (!mod) { toast('That plugin panel is no longer available', true); return window.Panels.show('explorer'); }
     if (document.body.classList.contains('collapsed-side')) App.toggleSide(true);
     curPluginPanel = id; const s = $('#sidebar');
-    // keep the existing nav bar (whatever built-in panels Reva currently has); fall back to a basic one when the sidebar is empty
+    // keep the existing nav bar (whatever built-in panels lucianland ide currently has); fall back to a basic one when the sidebar is empty
     let nav = $('.seg-nav', s);
     if (nav) $$('button:not(.plug)', nav).forEach((b) => b.classList.remove('on'));
     else nav = h('div', { class: 'seg-nav' }, NAV.map(([pid, label]) => h('button', { 'data-p': pid, onclick: () => Panels.show(pid) }, label)));
@@ -628,15 +628,15 @@
         if (rec.manifest.main) {
           const src = await PAPI().readMain({ dir: rec.dir, main: rec.manifest.main });
           if (!src.ok) throw new Error(src.error);
-          const reva = createReva(rec); const module = { exports: {} };
+          const ide = createIdeApi(rec); const module = { exports: {} };
           const con = Object.fromEntries(['log', 'info', 'warn', 'error', 'debug'].map((l) => [l, (...a) => log(rec, l === 'log' ? 'info' : l, ...a)]));
           // eslint-disable-next-line no-new-func
-          const fn = new Function('reva', 'module', 'exports', 'console', src.code + '\n//# sourceURL=reva-plugin://' + rec.id + '/' + rec.manifest.main);
-          fn.call(module.exports, reva, module, module.exports, con);
+          const fn = new Function('ide', 'module', 'exports', 'console', src.code + '\n//# sourceURL=ide-plugin://' + rec.id + '/' + rec.manifest.main);
+          fn.call(module.exports, ide, module, module.exports, con);
           rec.module = module.exports || {}; // the script may also replace module.exports
           if (typeof rec.module.activate === 'function') {
             slow = setTimeout(() => { log(rec, 'warn', 'activate() is taking longer than ' + SLOW_ACTIVATE_MS / 1000 + ' s'); toast('Plugin “' + rec.name + '” is slow to start…'); }, SLOW_ACTIVATE_MS);
-            await withTimeout(rec.module.activate(reva), HARD_ACTIVATE_MS, 'activate() did not finish within ' + HARD_ACTIVATE_MS / 1000 + ' s');
+            await withTimeout(rec.module.activate(ide), HARD_ACTIVATE_MS, 'activate() did not finish within ' + HARD_ACTIVATE_MS / 1000 + ' s');
           }
         }
         rec.status = 'active'; log(rec, 'info', 'activated');
@@ -722,7 +722,7 @@
     for (const p of paths) if (open.has(String(p).toLowerCase()) && Date.now() - (lastSaved.get(p.toLowerCase()) || 0) > 1500) { lastSaved.set(p.toLowerCase(), Date.now()); fire(hooks.save, p); }
   }
 
-  const RevaPlugins = {
+  const IdePlugins = {
     version: '1.0.0',
     api: PAPI,
     PERMISSIONS: PERM_INFO,
@@ -730,14 +730,14 @@
       if (inited) return; inited = true;
       // --- wiring that needs no edits in other files: wrap a few globals once
       if (window.updateStatus && !window.updateStatus.__p) { const o = window.updateStatus; window.updateStatus = function () { const r = o.apply(this, arguments); renderStatus(); return r; }; window.updateStatus.__p = true; }
-      if (window.openFile && !window.openFile.__p) { const o = window.openFile; window.openFile = async function (p) { const r = await o.apply(this, arguments); try { RevaPlugins.notifyFileOpened(p); } catch { /* ignore */ } return r; }; window.openFile.__p = true; }
+      if (window.openFile && !window.openFile.__p) { const o = window.openFile; window.openFile = async function (p) { const r = await o.apply(this, arguments); try { IdePlugins.notifyFileOpened(p); } catch { /* ignore */ } return r; }; window.openFile.__p = true; }
       if (window.IDE && !IDE.exec.__p) { const o = IDE.exec; IDE.exec = function (tool, a) { return hasTool(tool) ? callTool(tool, a) : o.call(this, tool, a); }; IDE.exec.__p = true; }
-      if (window.App && !App.setWorkspace.__p) { const o = App.setWorkspace; App.setWorkspace = async function () { const r = await o.apply(this, arguments); RevaPlugins.workspaceChanged(); return r; }; App.setWorkspace.__p = true; }
+      if (window.App && !App.setWorkspace.__p) { const o = App.setWorkspace; App.setWorkspace = async function () { const r = await o.apply(this, arguments); IdePlugins.workspaceChanged(); return r; }; App.setWorkspace.__p = true; }
       wirePanels(); wireEditor();
       addEventListener('keydown', onGlobalKey, true);
       api.on('fs:changed', onFsChanged);
       api.on('agent:event', ({ id, ev }) => { if (!hooks.agentEvent.length) return; try { for (const n of normalizeAgentEvent(id, ev)) fire(hooks.agentEvent, n); } catch (e) { console.error(e); } });
-      let rt; api.on('plugins:changed', ({ folders }) => { clearTimeout(rt); const set = new Set([...(RevaPlugins._pending || []), ...folders]); RevaPlugins._pending = [...set]; rt = setTimeout(() => { const f = RevaPlugins._pending; RevaPlugins._pending = []; refresh(f).then(() => { if (f.length && A.settings.pluginDev) toast('Reloaded ' + f.join(', ')); }); }, 200); });
+      let rt; api.on('plugins:changed', ({ folders }) => { clearTimeout(rt); const set = new Set([...(IdePlugins._pending || []), ...folders]); IdePlugins._pending = [...set]; rt = setTimeout(() => { const f = IdePlugins._pending; IdePlugins._pending = []; refresh(f).then(() => { if (f.length && A.settings.pluginDev) toast('Reloaded ' + f.join(', ')); }); }, 200); });
       changeCbs.add(() => { renderStatus(); decorateNav(null, curPluginPanel); if (curPluginPanel && !sidebarPanels().some((p) => p.id === curPluginPanel)) window.Panels.show('explorer'); });
       await refresh();
     },
@@ -766,7 +766,7 @@
     async enable(id, o = {}) {
       const r = byId(id); if (!r || !r.manifest) throw new Error('Unknown plugin ' + id);
       let grant; const missing = r.info.missingPermissions || [];
-      if (missing.length || o.confirm) { if (!o.skipDialog && !(await RevaPlugins.permissionDialog(r))) return false; grant = r.manifest.permissions; }
+      if (missing.length || o.confirm) { if (!o.skipDialog && !(await IdePlugins.permissionDialog(r))) return false; grant = r.manifest.permissions; }
       const scope = r.source === 'workspace' ? 'project' : (o.scope || 'global');
       const res = await PAPI().setEnabled({ id, enabled: true, scope, ws: A.ws, grant }); if (!res.ok) throw new Error(res.error);
       r.autoDisabled = null; if (r.status === 'error') r.status = 'disabled'; r.errorCount = 0;
@@ -786,12 +786,12 @@
     async create(o) { const r = await PAPI().create({ ...o, ws: A.ws }); if (!r.ok) return r; const m = JSON.parse((await PAPI().readFile({ dir: r.dir, file: 'plugin.json' })).text); await PAPI().setEnabled({ id: r.id, enabled: true, scope: o.scope === 'workspace' ? 'project' : 'global', ws: A.ws, grant: m.permissions || [] }); await refresh(); return r; },
     approvePermissions: (id, perms) => PAPI().grant({ id, permissions: perms }),
 
-    // --- what Reva's own UI consumes
+    // --- what lucianland ide's own UI consumes
     paletteItems() {
       const items = [
-        { label: 'Plugins: Manage…', hint: 'Ctrl+Shift+X', fn: () => RevaPlugins.openManager() },
-        { label: 'Plugins: Create New Plugin…', hint: '', fn: () => RevaPlugins.openManager('create') },
-        { label: 'Plugins: Reload All', hint: '', fn: () => RevaPlugins.reload().then(() => toast('Plugins reloaded')) },
+        { label: 'Plugins: Manage…', hint: 'Ctrl+Shift+X', fn: () => IdePlugins.openManager() },
+        { label: 'Plugins: Create New Plugin…', hint: '', fn: () => IdePlugins.openManager('create') },
+        { label: 'Plugins: Reload All', hint: '', fn: () => IdePlugins.reload().then(() => toast('Plugins reloaded')) },
       ];
       const seen = new Set();
       for (const r of live()) {
@@ -817,19 +817,19 @@
     },
     /** Call from openFile (auto-wired by init()). Wakes plugins with activation "onFileType:<ext>". */
     notifyFileOpened(p) { const ext = extOf(basename(String(p))); for (const r of live()) if (r.status === 'idle' && (r.manifest.activation.includes('onFileType:' + ext) || r.manifest.activation.includes('onFileType:.' + ext))) activate(r); },
-    /** Optional hooks for saveFile() in app.js: `await RevaPlugins.beforeSave(path, model)` before writing, `RevaPlugins.notifySaved(path)` after. */
+    /** Optional hooks for saveFile() in app.js: `await IdePlugins.beforeSave(path, model)` before writing, `IdePlugins.notifySaved(path)` after. */
     async beforeSave(p, model) { hookWired = true; const ctx = { path: p, language: model && model.getLanguageId ? model.getLanguageId() : '', isActive: !!(model && editorInst() && editorInst().getModel() === model) }; for (const h of [...hooks.willSave]) { try { await withTimeout(h.cb(ctx), 5000, 'onWillSave handler timed out'); } catch { /* guard already logged; a slow handler must not block saving */ } } },
     notifySaved(p) { hookWired = true; lastSaved.set(String(p).toLowerCase(), Date.now()); fire(hooks.save, p); },
     onChange(cb) { changeCbs.add(cb); return () => changeCbs.delete(cb); },
     getPluginSetting: (pid, key) => { const r = byId(pid); const s = pluginSettings(pid); if (key in s) return s[key]; const d = r && r.manifest.contributes.settings.find((x) => x.key === key); return d ? d.default : undefined; },
     setPluginSetting,
-    events: { emit: (name, data) => { for (const f of [...(bus.get(name) || [])]) f(data, 'reva'); } },
+    events: { emit: (name, data) => { for (const f of [...(bus.get(name) || [])]) f(data, 'ide'); } },
     // test/diagnostic access
     _debug: () => ({ cmds: [...cmds.keys()], panels: [...panelReg.keys()], status: statusReg.map((s) => s.pluginId + ':' + s.id), slash: slashReg.map((s) => s.name), tools: [...toolReg.keys()], hooks: Object.fromEntries(Object.entries(hooks).map(([k, v]) => [k, v.length])), titleBtns: titleBtns.length, themes: Object.keys(THEMES).filter((k) => THEMES[k].plugin), buses: bus.size }),
   };
-  window.RevaPlugins = RevaPlugins;
-  // Self-start once app.js has finished booting (it sets window.__ready). Calling RevaPlugins.init() yourself is also fine.
+  window.IdePlugins = IdePlugins;
+  // Self-start once app.js has finished booting (it sets window.__ready). Calling IdePlugins.init() yourself is also fine.
   if (!window.__noPluginsAutoInit) document.addEventListener('DOMContentLoaded', () => {
-    const t = setInterval(() => { if (window.__ready) { clearInterval(t); if (PAPI()) RevaPlugins.init(); else console.warn('[plugins] api.plugins is missing - add it to preload.js'); } }, 80);
+    const t = setInterval(() => { if (window.__ready) { clearInterval(t); if (PAPI()) IdePlugins.init(); else console.warn('[plugins] api.plugins is missing - add it to preload.js'); } }, 80);
   });
 })();

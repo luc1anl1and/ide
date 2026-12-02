@@ -17,7 +17,7 @@
   const CW = 192, CH = 208;                 // logical cell size (scaled by cfg.scale)
   const ROW = { idle: 0, right: 1, left: 2, wave: 3, jump: 4, fail: 5, wait: 6, run: 7, review: 8 };
   const FPS = { idle: 5, right: 12, left: 12, wave: 6, jump: 8, fail: 8, wait: 4, run: 12, review: 5 };
-  let cfg = { scale: .75, wander: true, bubbles: true, quips: true, id: 'reva', pets: [], pc: {} };
+  let cfg = { scale: .75, wander: true, bubbles: true, quips: true, id: 'blob', pets: [], pc: {} };
   let state = { chats: [], providers: [] };
   let petDef = null, sheet = { img: null, frames: [], cols: 8, ok: false };
   let pos = { x: 0, y: 0, w: 380, h: 260 }, wa = { x: 0, y: 0, width: 1920, height: 1040 };
@@ -93,7 +93,7 @@
     if (e.kind === 'done') { setMode('jump', 1100); setTimeout(() => { setMode('review', 2600); }, 1100); say(h('div', null, h('b', null, e.name + ' is ready'), h('small', null, clip(e.title, 60))), { chatId: e.chatId }); }
     else if (e.kind === 'perm') { setMode('wait', 1500); /* the approval card shows up with the next state update */ }
     else if (e.kind === 'fail') { setMode('fail', 3200); say(h('div', null, h('b', null, e.name + ' hit an error'), h('small', null, clip(e.title, 60))), { chatId: e.chatId, ms: 8000 }); }
-    else if (e.kind === 'hidden') say("Reva is still running in the tray. I'm here if you need me!", { ms: 6500, force: true });
+    else if (e.kind === 'hidden') say("lucianland ide is still running in the tray. I'm here if you need me!", { ms: 6500, force: true });
   }
 
   // ------------------------------------------------------------ roaming
@@ -221,8 +221,8 @@
     const sub = [nW && nW + ' working', nA && nA + ' need approval', nR && nR + ' ready'].filter(Boolean).join(' · ') || (state.ws ? 'Working in ' + state.ws : 'Idle');
     panel.innerHTML = '';
     panel.append(
-      h('div', { class: 'ph' }, h('div', { class: 't' }, h('b', null, petDef ? petDef.name : 'Reva'), h('span', null, sub)),
-        h('button', { class: 'ib', title: 'Open Reva', html: ic('ide'), onclick: () => window.petApi.openIde() }),
+      h('div', { class: 'ph' }, h('div', { class: 't' }, h('b', null, petDef ? petDef.name : 'lucianland ide'), h('span', null, sub)),
+        h('button', { class: 'ib', title: 'Open lucianland ide', html: ic('ide'), onclick: () => window.petApi.openIde() }),
         h('button', { class: 'ib', title: 'Hide the pet (tray menu brings it back)', html: ic('eyeoff'), onclick: () => window.petApi.hide() }),
         h('button', { class: 'ib', title: 'Close', html: ic('x'), onclick: closePanel })),
       h('div', { class: 'tabs' },
@@ -255,7 +255,7 @@
     if (!chats.length) body.append(h('div', { class: 'empty' }, 'No chats yet. Ask something in the Ask AI tab.'));
     chats.forEach((c) => {
       const badge = h('span', { class: 'badge ' + c.state }, c.state === 'working' ? h('span', { class: 'spin' }) : c.state === 'ready' ? h('span', { html: ic('check') }) : null, STATE_LABEL[c.state] || c.state);
-      body.append(h('div', { class: 'chat', onclick: () => window.petApi.cmd({ fn: 'open', chatId: c.id }), title: 'Open in Reva' },
+      body.append(h('div', { class: 'chat', onclick: () => window.petApi.cmd({ fn: 'open', chatId: c.id }), title: 'Open in lucianland ide' },
         h('span', { class: 'lg', html: provLogo(c.provider) }),
         h('div', { class: 'ct' }, h('b', null, c.title), h('span', null, provName(c.provider) + (c.state === 'working' && c.since ? ' · ' + ago(c.since) : '') + (c.tokens ? ' · ' + Math.round(c.tokens / 100) / 10 + 'k tokens' : ''))),
         badge,

@@ -1,6 +1,6 @@
 'use strict';
 // Codex CLI adapter: speaks the `codex app-server` JSON-RPC protocol (newline-delimited, stdio)
-// and translates it into Claude-Code stream-json shaped events for the Reva renderer.
+// and translates it into Claude-Code stream-json shaped events for the lucianland ide renderer.
 //   start(opts, hooks) -> { write(obj), kill(), rewind(keepTurns) }   opts.reasoningSummary: 'auto'|'concise'|'detailed'(default)|'none'
 //   rewindSession(custom, threadId, keepTurns, {env, cwd}) -> Promise<{ok, error?, filesReverted?, filesSkipped?, note?}>
 const { spawn, spawnSync, execFileSync } = require('child_process');
@@ -77,7 +77,7 @@ class Rpc {
   respond(id, result) { this._send({ id, result }); }
   respondError(id, code, message) { this._send({ id, error: { code, message } }); }
   async handshake() {
-    const r = await this.req('initialize', { clientInfo: { name: 'hyper-ide', title: 'hyper-ide', version: '0.9' }, capabilities: { experimentalApi: true } });
+    const r = await this.req('initialize', { clientInfo: { name: 'lucianland ide', title: 'lucianland ide', version: '0.9' }, capabilities: { experimentalApi: true } });
     if (!r.error) this.note('initialized');
     return r;
   }
@@ -145,7 +145,7 @@ function start(opts, hooks) {
   const emit = (ev) => { try { hooks.emit(ev); } catch { /* renderer gone */ } };
   const resolved = resolveCodex(opts.custom);
   const cwd = opts.cwd && fs.existsSync(opts.cwd) ? opts.cwd : os.homedir();
-  const imgDir = path.join(os.tmpdir(), 'reva-img', String(opts.id || process.pid) + '-' + Date.now().toString(36));
+  const imgDir = path.join(os.tmpdir(), 'lucianland-img', String(opts.id || process.pid) + '-' + Date.now().toString(36));
   const tmpFiles = [];
 
   let rpc = null, proc = null, dead = false, ready = false, rewinding = false;
@@ -315,7 +315,7 @@ function start(opts, hooks) {
         const { threadId: _t, turnId: _u, ...rest } = p;
         ask(id, 'elicitation', p, `mcp__${p.serverName}__elicitation`, rest, p.message || ''); break;
       }
-      default: rpc.respondError(id, -32601, 'Method not supported by hyper-ide: ' + j.method);
+      default: rpc.respondError(id, -32601, 'Method not supported by lucianland-ide: ' + j.method);
     }
   }
   function onControlResponse(msg) {

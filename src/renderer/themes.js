@@ -1,24 +1,24 @@
 // Theme definitions: UI variables + Monaco token colors
 window.THEMES = {
-  amethyst: {
-    name: 'Amethyst', dark: true,
-    v: { bg: '#0e0b14', bg1: '#15111d', bg2: '#1d1828', bg3: '#272034', border: '#2a2338', fg: '#e8e4f1', fg2: '#a6a0b8', fg3: '#6d6781', accent: '#a78bfa', accent2: '#c4b0ff' },
-    t: { keyword: 'c792ff', string: 'b6f09c', number: 'ffb86b', comment: '6e5f93', type: '7ee0ff', func: 'ffd479', variable: 'efe9ff', operator: 'ff8ad8' },
+  lucid: {
+    name: 'Lucid', dark: true,
+    v: { bg: '#0c0d10', bg1: '#121418', bg2: '#191c21', bg3: '#23272e', border: '#262a31', fg: '#e7e9ec', fg2: '#a2a8b1', fg3: '#6a717b', accent: '#3ddc97', accent2: '#9cf5cf' },
+    t: { keyword: '7cc7ff', string: '9be39f', number: 'f5b26b', comment: '5d6570', type: '5fe0c8', func: 'f1d881', variable: 'e3e6ea', operator: 'ff9eb5' },
   },
-  midnight: {
-    name: 'Midnight Violet', dark: true,
-    v: { bg: '#0b0814', bg1: '#100c1c', bg2: '#17122a', bg3: '#211a3b', border: '#241c3f', fg: '#e4defa', fg2: '#a99cd0', fg3: '#6e6396', accent: '#8b5cf6', accent2: '#b794ff' },
-    t: { keyword: 'a78bfa', string: '86efac', number: 'fdba74', comment: '5f5585', type: '67e8f9', func: 'fde68a', variable: 'e9e5ff', operator: 'f0abfc' },
+  graphite: {
+    name: 'Graphite', dark: true,
+    v: { bg: '#111214', bg1: '#17181b', bg2: '#1f2024', bg3: '#2a2b30', border: '#2c2d33', fg: '#ececee', fg2: '#a9aab2', fg3: '#70717a', accent: '#5b9dff', accent2: '#a7c8ff' },
+    t: { keyword: '82aaff', string: 'b5e48c', number: 'f78c6c', comment: '62646e', type: '89ddff', func: 'ffcb6b', variable: 'eeeff1', operator: 'c792ea' },
   },
-  obsidian: {
-    name: 'Obsidian', dark: true,
-    v: { bg: '#09090d', bg1: '#0e0e14', bg2: '#15151e', bg3: '#1e1e2b', border: '#222232', fg: '#e6e4ee', fg2: '#a8a5ba', fg3: '#6b6880', accent: '#9d6bff', accent2: '#c4a3ff' },
-    t: { keyword: 'b490ff', string: 'a3e4a0', number: 'f5b369', comment: '5b5870', type: '7cd4ee', func: 'f1d27a', variable: 'ebe9f5', operator: 'e69be0' },
+  ember: {
+    name: 'Ember', dark: true,
+    v: { bg: '#110e0c', bg1: '#181411', bg2: '#211b17', bg3: '#2c241f', border: '#30281f', fg: '#f1e9e2', fg2: '#b8aa9d', fg3: '#7a6d62', accent: '#ff9f43', accent2: '#ffd09a' },
+    t: { keyword: 'ff8f5e', string: 'c5d97a', number: 'ffc66d', comment: '6e6157', type: '7fd1c7', func: 'ffd479', variable: 'f1e9e2', operator: 'ff9fb0' },
   },
-  neon: {
-    name: 'Neon Synthwave', dark: true,
-    v: { bg: '#170a29', bg1: '#1e0d36', bg2: '#2a1248', bg3: '#381a5f', border: '#42206d', fg: '#f3e8ff', fg2: '#c4a6ee', fg3: '#8a6bb8', accent: '#ff4fd8', accent2: '#00e5ff' },
-    t: { keyword: 'ff6ad5', string: '72f1b8', number: 'ff9e64', comment: '7a5aa6', type: '36f9f6', func: 'fede5d', variable: 'f3e8ff', operator: 'ff7edb' },
+  tide: {
+    name: 'Tide', dark: true,
+    v: { bg: '#0a0f17', bg1: '#0f1620', bg2: '#151e2b', bg3: '#1e2939', border: '#202c3c', fg: '#e3ebf5', fg2: '#9fb0c6', fg3: '#64758c', accent: '#38bdf8', accent2: '#a5e3ff' },
+    t: { keyword: '7aa2f7', string: '9ece6a', number: 'ff9e64', comment: '56657a', type: '2ac3de', func: 'e0af68', variable: 'e3ebf5', operator: 'bb9af7' },
   },
   dracula: {
     name: 'Dracula', dark: true,
@@ -30,20 +30,15 @@ window.THEMES = {
     v: { bg: '#161421', bg1: '#191724', bg2: '#201e30', bg3: '#2a2740', border: '#312e4a', fg: '#e0def4', fg2: '#a8a3c7', fg3: '#6e6a86', accent: '#c4a7e7', accent2: '#ebbcba' },
     t: { keyword: '31748f', string: 'f6c177', number: 'ebbcba', comment: '6e6a86', type: '9ccfd8', func: 'ebbcba', variable: 'e0def4', operator: '908caa' },
   },
-  nebula: {
-    name: 'Nebula', dark: true,
-    v: { bg: '#0d0e1f', bg1: '#121428', bg2: '#1a1d3a', bg3: '#242850', border: '#2a2e58', fg: '#e3e6ff', fg2: '#a5abdd', fg3: '#6a70a6', accent: '#7c7cff', accent2: '#c77dff' },
-    t: { keyword: '9d8cff', string: '9be8c0', number: 'ffb27a', comment: '5c628f', type: '6fd8ff', func: 'ffd98a', variable: 'e8eaff', operator: 'd69bff' },
-  },
-  orchid: {
-    name: 'Orchid Light', dark: false,
-    v: { bg: '#faf7ff', bg1: '#f2ecfc', bg2: '#e9e0f9', bg3: '#ddd0f3', border: '#d5c7ee', fg: '#2a1f45', fg2: '#5b4a85', fg3: '#8f7fb5', accent: '#7c3aed', accent2: '#c026d3' },
-    t: { keyword: '7c3aed', string: '15803d', number: 'c2410c', comment: '9a8bbf', type: '0e7490', func: 'a16207', variable: '2a1f45', operator: 'be185d' },
+  paper: {
+    name: 'Paper', dark: false,
+    v: { bg: '#fbfbfa', bg1: '#f3f3f1', bg2: '#e9e9e6', bg3: '#dededa', border: '#d9d9d4', fg: '#1d2023', fg2: '#4f555c', fg3: '#868b91', accent: '#0f9d6b', accent2: '#0a7a53' },
+    t: { keyword: '0b62c4', string: '1c7d3a', number: 'b45309', comment: '8a8f95', type: '0e7490', func: '8a5a00', variable: '1d2023', operator: 'b4235a' },
   },
 };
 
 window.applyTheme = function (id, accentOverride) {
-  const th = window.THEMES[id] || window.THEMES.amethyst;
+  const th = window.THEMES[id] || window.THEMES.lucid;
   const r = document.documentElement;
   const v = { ...th.v };
   if (accentOverride) v.accent = accentOverride;

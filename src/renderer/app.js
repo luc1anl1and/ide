@@ -118,9 +118,9 @@
   };
   async function saveFile(p) {
     p = p || activePath; const f = files.get(p); if (!f || f.kind !== 'text') return;
-    if (window.RevaPlugins) await RevaPlugins.beforeSave(p, f.model);
+    if (window.IdePlugins) await IdePlugins.beforeSave(p, f.model);
     const r = await api.fs.write({ file: p, content: f.model.getValue() });
-    if (r.ok) { f.savedVid = f.model.getAlternativeVersionId(); f.dirty = false; renderTabs(); reloadPreviewsFor(p); window.RevaPlugins && RevaPlugins.notifySaved(p); } else toast('Save failed: ' + r.error, true);
+    if (r.ok) { f.savedVid = f.model.getAlternativeVersionId(); f.dirty = false; renderTabs(); reloadPreviewsFor(p); window.IdePlugins && IdePlugins.notifySaved(p); } else toast('Save failed: ' + r.error, true);
   }
   function saveAll() { files.forEach((f, p) => f.dirty && saveFile(p)); }
   async function closeFile(p) {
@@ -196,8 +196,8 @@
       const here = (x) => !A.ws || !x.cwd || x.cwd.toLowerCase() === A.ws.toLowerCase();
       const list = all.filter((x) => PROV[x.provider]); const last = list.find(here) || list[0];
       if (!last) return;
-      const open = (x) => { const cwd = x.cwd && x.cwd.toLowerCase() !== (A.ws || '').toLowerCase() ? x.cwd : null; Chat.new({ provider: x.provider, title: x.title.slice(0, 30), cwd, revaId: x.source === 'reva' ? x.id : null, resume: x.source === 'reva' ? (x.sessionId || null) : x.id }); App.toggleChat(true); };
-      const meta = (x) => [PROV[x.provider].name, x.source === 'reva' ? 'saved in hyper-ide' : null, x.cwd ? basename(x.cwd) : null, timeAgo(x.updatedAt)].filter(Boolean).join(' · ');
+      const open = (x) => { const cwd = x.cwd && x.cwd.toLowerCase() !== (A.ws || '').toLowerCase() ? x.cwd : null; Chat.new({ provider: x.provider, title: x.title.slice(0, 30), cwd, savedId: x.source === 'local' ? x.id : null, resume: x.source === 'local' ? (x.sessionId || null) : x.id }); App.toggleChat(true); };
+      const meta = (x) => [PROV[x.provider].name, x.source === 'local' ? 'saved in lucianland ide' : null, x.cwd ? basename(x.cwd) : null, timeAgo(x.updatedAt)].filter(Boolean).join(' · ');
       cont.append(h('div', { class: 'wc-last' }, h('span', { class: 'av', html: PROV[last.provider].logo }), h('div', { class: 'wc-lt' }, h('small', null, 'Continue from your last chat?'), h('b', null, last.title), h('span', null, meta(last))), h('button', { class: 'btn primary', onclick: () => open(last) }, 'Continue')));
       const more = list.filter((x) => x !== last).slice(0, 3);
       if (more.length) cont.append(h('div', { class: 'wc-more' }, more.map((x) => h('button', { class: 'wc-mi', onclick: () => open(x), title: x.title }, h('span', { class: 'av', html: PROV[x.provider].logo }), h('span', { class: 't' }, x.title), h('span', { class: 'm' }, timeAgo(x.updatedAt))))));
@@ -219,7 +219,7 @@
       ...PROV_IDS.map((id) => ['New chat with ' + PROV[id].name, '', () => Chat.new({ provider: id })]),
       ...Object.entries(THEMES).map(([id, t]) => ['Theme: ' + t.name, '', () => setSetting('theme', id)]),
     ];
-    runPicker('Type a command…', cmds.map(([l, k, fn]) => ({ label: l, hint: k, fn })).concat(window.RevaPlugins ? RevaPlugins.paletteItems() : []));
+    runPicker('Type a command…', cmds.map(([l, k, fn]) => ({ label: l, hint: k, fn })).concat(window.IdePlugins ? IdePlugins.paletteItems() : []));
   }
   function runPicker(ph, items, opts = {}) {
     const inp = h('input', { placeholder: ph }); const list = h('div', { class: 'list' }); let idx = 0, shown = opts.filter ? opts.filter(items, '') : items;
@@ -427,7 +427,7 @@
     applySettings(); wireTitlebar(); initTabs();
     applyLayout(); buildWelcome();
     const L = () => A.settings.layout;
-    resizer('#rz-side', 'x', 1, () => $('#sidebar').getBoundingClientRect().width, (w) => { w = Math.max(180, Math.min(560, w)); L().sideW = w; $('#sidebar').style.width = w + 'px'; });
+    resizer('#rz-side', 'x', 1, () => $('#sidebar').getBoundingClientRect().width, (w) => { w = Math.max(236, Math.min(620, w)); L().sideW = w; $('#sidebar').style.width = w + 'px'; });
     resizer('#rz-side2', 'x', -1, () => $('#sidebar2').getBoundingClientRect().width, (w) => { w = Math.max(200, Math.min(560, w)); L().side2W = w; $('#sidebar2').style.width = w + 'px'; });
     resizer('#rz-chat', 'x', -1, () => $('#chat').getBoundingClientRect().width, (w) => { w = Math.max(320, Math.min(900, w)); L().chatW = w; $('#chat').style.width = w + 'px'; });
     resizer('#rz-term', 'y', -1, () => $('#terminal').getBoundingClientRect().height, (hh) => { const r = $('#center').getBoundingClientRect(); hh = Math.max(80, Math.min(r.height - 150, hh)); L().termH = hh; $('#terminal').style.height = hh + 'px'; });    Prov.refreshCustom(); Panels.init(); Chat.init(); updateStatus();

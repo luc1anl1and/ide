@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Creates release/reva-source-<version>.zip containing the repository sources (no node_modules, build output,
-// VCS data, logs or local settings) under a top-level folder reva-<version>/.
+// Creates release/lucianland-ide-source-<version>.zip containing the repository sources (no node_modules, build output,
+// VCS data, logs or local settings) under a top-level folder lucianland-ide-<version>/.
 // Pure Node, no dependencies: a tiny ZIP writer (deflate, UTF-8 names, forward slashes).
 const fs = require('fs');
 const path = require('path');
@@ -9,9 +9,9 @@ const zlib = require('zlib');
 
 const root = path.resolve(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const top = `hyper-ide-${pkg.version}`;
+const top = `lucianland-ide-${pkg.version}`;
 const outDir = path.join(root, 'release');
-const outFile = path.join(outDir, `hyper-ide-source-${pkg.version}.zip`);
+const outFile = path.join(outDir, `lucianland-ide-source-${pkg.version}.zip`);
 
 const EXCLUDE_DIRS = new Set(['node_modules', 'dist', 'release', 'out', '.git', '.svn', '.hg', '.claude', '.vscode', '.idea', 'coverage', 'tmp', 'temp', '.cache']);
 const EXCLUDE_FILE = [/\.log$/i, /\.tmp$/i, /~$/, /^\.env(\..*)?$/i, /^npm-debug\.log/, /^Thumbs\.db$/i, /^\.DS_Store$/, /\.zip$/i, /\.exe$/i, /^settings\.json$/i, /^keys\.json$/i];

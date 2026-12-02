@@ -1,6 +1,6 @@
 # Architecture
 
-Reva is an Electron app with a plain-JavaScript renderer (no bundler, no framework).
+lucianland ide is an Electron app with a plain-JavaScript renderer (no bundler, no framework).
 
 ```mermaid
 flowchart LR
@@ -48,7 +48,7 @@ flowchart LR
 ## Main process
 
 - `main.js` creates the window, registers IPC handlers (file system, dialogs, MCP management for Claude Code, providers, usage, voice) and starts agents (`agent:start`). The window is frameless with a custom overlay title bar.
-- `store.js` persists `settings.json`, the encrypted `keys.json`, and Reva's own chat transcripts; it also builds the environment passed to agents.
+- `store.js` persists `settings.json`, the encrypted `keys.json`, and lucianland ide's own chat transcripts; it also builds the environment passed to agents.
 - `term.js` owns node-pty sessions (ConPTY) and streams data to the terminal tabs.
 - `ports.js` supports the preview: scanning local ports, docking DevTools into the preview, capturing screenshots.
 - `voice/` runs Whisper in a worker thread (`worker.js`) so transcription never blocks the main process. When packaged, the worker is loaded from `app.asar.unpacked`.
@@ -73,7 +73,7 @@ Each adapter starts a CLI or HTTP backend and translates its protocol into **one
 
 Scripts are loaded in order from `index.html`: `util.js` (globals, helpers), `themes.js`, `settings*.js`, `panels.js` (explorer, search, sessions, MCP), `chat.js`, `terminal.js`, `browser.js`, `media.js` (voice/attachments), `app.js` (layout, Monaco, commands). The only bridge to the main process is `window.api` from `preload.js`.
 
-**PC control and the pet.** `src/pc.js` is the permission gate and tool layer for the `pc_*` agent tools; the work is done by a long-lived PowerShell helper (`src/pc/worker.ps1`: UI Automation, per-monitor-DPI aware, touch injection so the user's mouse is never used, GDI screenshots). `src/pet.js` owns the pet window, the tray, pet import and one transparent click-through **cursor overlay window per monitor** (`renderer/cursor.html`) that draws the purple AI cursor; coordinates travel as physical virtual-desktop pixels and are converted with `screen.screenToDipPoint`. `renderer/pet-bridge.js` (IDE side) and `renderer/pet.js` (pet window) exchange chat state, events and approvals over IPC. `installer/Setup.cs` is Reva's own installer (see RELEASING.md). `combo.js` (popover menus; clicking the opener again closes it), `tabscroll.js` (tab strips with edge shadows, arrows and an "all tabs" list), `keys.js` (rebindable shortcut registry; commands are registered in `app.js`).
+**PC control and the pet.** `src/pc.js` is the permission gate and tool layer for the `pc_*` agent tools; the work is done by a long-lived PowerShell helper (`src/pc/worker.ps1`: UI Automation, per-monitor-DPI aware, touch injection so the user's mouse is never used, GDI screenshots). `src/pet.js` owns the pet window, the tray, pet import and one transparent click-through **cursor overlay window per monitor** (`renderer/cursor.html`) that draws the purple AI cursor; coordinates travel as physical virtual-desktop pixels and are converted with `screen.screenToDipPoint`. `renderer/pet-bridge.js` (IDE side) and `renderer/pet.js` (pet window) exchange chat state, events and approvals over IPC. `installer/Setup.cs` is lucianland ide's own installer (see RELEASING.md). `combo.js` (popover menus; clicking the opener again closes it), `tabscroll.js` (tab strips with edge shadows, arrows and an "all tabs" list), `keys.js` (rebindable shortcut registry; commands are registered in `app.js`).
 
 **Docking and pop-out.** `panels.js` keeps each sidebar panel in the left sidebar, the right sidebar (`#sidebar2`) or a separate window (`A.settings.layout.dock`). A popped-out panel is the same `index.html` loaded as `index.html?pop=<panel>` (`popout.js`): it renders only that panel and forwards anything that needs the main window (open a file, start a chat) through `pop:call`; file-watcher events, the workspace and the theme are broadcast to pop-out windows from the main process (`src/main.js`, `pop:*` handlers).
 

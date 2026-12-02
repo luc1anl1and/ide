@@ -81,14 +81,14 @@
   function newChat(opts = {}) {
     const provider = opts.provider || A.settings.provider || 'claude';
     const c = {
-      id: uuid(), revaId: opts.revaId || null, events: [], created: Date.now(), sessionId: null, resumeId: opts.resume || null, cwd: opts.cwd || null, title: opts.title || 'New chat', transcript: [],
+      id: uuid(), savedId: opts.savedId || null, events: [], created: Date.now(), sessionId: null, resumeId: opts.resume || null, cwd: opts.cwd || null, title: opts.title || 'New chat', transcript: [],
       turns: [], tasks: new Map(), running: false, started: false, sig: '', cost: 0, model: '', commands: [], atts: [], tools: {}, msgs_by: {}, tokens: null,
       cfg: Prov.defaultCfg(provider), pendingPerms: 0,
     };
     buildPane(c);
     chats.push(c);
     selectChat(c);
-    if (opts.resume || opts.revaId) loadHistory(c, opts.revaId);
+    if (opts.resume || opts.savedId) loadHistory(c, opts.savedId);
     return c;
   }
 
@@ -136,7 +136,7 @@
     cbox.addEventListener('dragleave', () => cbox.classList.remove('drop'));
     const onDrop = (e) => {
       e.preventDefault(); cbox.classList.remove('drop');
-      const p = e.dataTransfer.getData('text/reva-path'); if (p) { insertText(c, '@' + relp(p) + ' '); return; }
+      const p = e.dataTransfer.getData('text/ide-path'); if (p) { insertText(c, '@' + relp(p) + ' '); return; }
       for (const f of e.dataTransfer.files) addFile(c, f);
     };
     cbox.addEventListener('drop', onDrop);
@@ -338,7 +338,7 @@
     const v = c.ta.value;
     if (!v.startsWith('/') || v.includes('\n') || v.includes(' ')) { c.ac.classList.add('hidden'); return; }
     const q = v.slice(1).toLowerCase();
-    const list = (c.commands || []).concat(window.RevaPlugins ? RevaPlugins.slashCommands() : []).filter((x) => x.name.toLowerCase().includes(q)).slice(0, 40);
+    const list = (c.commands || []).concat(window.IdePlugins ? IdePlugins.slashCommands() : []).filter((x) => x.name.toLowerCase().includes(q)).slice(0, 40);
     if (!list.length) { c.ac.classList.add('hidden'); return; }
     c.acList = list; c.acIdx = 0; c.ac.innerHTML = '';
     list.forEach((x, i) => c.ac.append(h('div', { class: 'it' + (i === 0 ? ' on' : ''), onmousedown: (e) => { e.preventDefault(); c.acIdx = i; pickAc(c); } }, h('b', null, '/' + x.name), h('span', null, x.description || ''))));
@@ -360,7 +360,7 @@
     c.started = true; c.sig = sig; c.ideHint = r.ideHint || ''; return true;
   }
   async function submit(c) {
-    if (window.RevaPlugins) { const t = await RevaPlugins.beforeSend(c.ta.value, c); if (t === false) { c.ta.value = ''; c.ac.classList.add('hidden'); return; } c.ta.value = t; }
+    if (window.IdePlugins) { const t = await IdePlugins.beforeSend(c.ta.value, c); if (t === false) { c.ta.value = ''; c.ac.classList.add('hidden'); return; } c.ta.value = t; }
     const text = c.ta.value.trim();
     if (!text && !c.atts.length) return;
     const st = Prov.status(c.cfg.provider);
@@ -785,18 +785,18 @@
     }
   }
 
-  // ---------- Reva's own chat store (survives CLI history deletion) ----------
+  // ---------- lucianland ide's own chat store (survives CLI history deletion) ----------
   const clip = (x) => (typeof x === 'string' ? x.slice(0, 6000) : Array.isArray(x) ? x.map((b) => (b.type === 'text' ? { ...b, text: String(b.text || '').slice(0, 6000) } : b.type === 'image' ? { type: 'text', text: '[image]' } : b)) : x);
   const isUserText = (e) => e.type === 'user' && Array.isArray(e.message && e.message.content) && !e.message.content.some((b) => b.type === 'tool_result') && e.message.content.some((b) => (b.type === 'text' && !String(b.text).startsWith('<')) || b.type === 'image');
   const persistTimers = new WeakMap();
   function persist(c, now) {
     clearTimeout(persistTimers.get(c));
-    const go = () => { if (!c.events.length) return; if (!c.revaId) c.revaId = c.id; api.chats.save({ id: c.revaId, meta: { provider: c.cfg.provider, title: c.title, cwd: c.cwd || A.ws, model: c.model || c.cfg.model || '', sessionId: c.sessionId || c.resumeId || null, createdAt: c.created }, events: c.events }); };
+    const go = () => { if (!c.events.length) return; if (!c.savedId) c.savedId = c.id; api.chats.save({ id: c.savedId, meta: { provider: c.cfg.provider, title: c.title, cwd: c.cwd || A.ws, model: c.model || c.cfg.model || '', sessionId: c.sessionId || c.resumeId || null, createdAt: c.created }, events: c.events }); };
     if (now) go(); else persistTimers.set(c, setTimeout(go, 1500));
   }
-  async function loadHistory(c, revaId) {
-    const evs = revaId ? await api.chats.read(revaId) : await api.sessions.read({ provider: c.cfg.provider, id: c.resumeId, custom: { codex: customPath('codex'), opencode: customPath('opencode') }[c.cfg.provider] });
-    // keep the replayed events so continuing this chat stores the whole conversation in Reva's own folder
+  async function loadHistory(c, savedId) {
+    const evs = savedId ? await api.chats.read(savedId) : await api.sessions.read({ provider: c.cfg.provider, id: c.resumeId, custom: { codex: customPath('codex'), opencode: customPath('opencode') }[c.cfg.provider] });
+    // keep the replayed events so continuing this chat stores the whole conversation in lucianland ide's own folder
     c.events = evs.filter((ev) => ev.message && !ev.isMeta && !ev.isSidechain).map((ev) => ({ type: ev.type, message: ev.message }));
     for (const ev of evs) {
       if (ev.isMeta || ev.isSidechain) continue;

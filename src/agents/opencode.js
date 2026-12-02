@@ -1,5 +1,5 @@
 // OpenCode adapter: makes `opencode run --format json` look like a Claude-Code stream-json session so the
-// Reva chat renderer (renderer/chat.js) can display it unchanged.
+// lucianland ide chat renderer (renderer/chat.js) can display it unchanged.
 //
 //   start(opts, hooks) -> { write(obj), kill(), rewind(keepTurns) }
 //   rewindSession(custom, sessionId, keepTurns, {env, cwd}) -> Promise<{ok, error?, filesReverted?, filesSkipped?, note?}>
@@ -17,7 +17,7 @@ const os = require('os');
 const path = require('path');
 const inst = require('./installer');
 
-const IMG_DIR = path.join(os.tmpdir(), 'reva-img');
+const IMG_DIR = path.join(os.tmpdir(), 'lucianland-img');
 const SERVICE_TIMEOUT = 20000;
 
 // ------------------------------------------------------------------ binary resolution

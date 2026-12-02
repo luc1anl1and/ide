@@ -1,4 +1,4 @@
-﻿# Reva PC-control worker: reads one JSON command per line on stdin, answers one JSON line on stdout.
+﻿# lucianland ide PC-control worker: reads one JSON command per line on stdin, answers one JSON line on stdout.
 # Uses Windows UI Automation (no screenshots): list windows, read a window's controls as text, click / type / press keys.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -97,7 +97,7 @@ function WinList() {
       if (-not $min) { if ($null -eq $r) { continue }; if ($r.Width -lt 40 -or $r.Height -lt 30) { continue } }
       $rx = 0; $ry = 0; $rw = 0; $rh = 0; if ($null -ne $r -and -not $min) { $rx = [int]$r.X; $ry = [int]$r.Y; $rw = [int]$r.Width; $rh = [int]$r.Height }
       $pid2 = $k.Current.ProcessId; $pn = ''; try { $pn = (Get-Process -Id $pid2 -ErrorAction Stop).ProcessName } catch {}
-      if ($pn -eq 'Reva' -or $pn -eq 'electron') { }
+      if ($pn -eq 'lucianland ide' -or $pn -eq 'electron') { }
       $hwnd = $k.Current.NativeWindowHandle
       $out += [pscustomobject]@{ title = $name; process = $pn; pid = $pid2; hwnd = $hwnd; x = $rx; y = $ry; w = $rw; h = $rh; minimized = $min; foreground = ($hwnd -eq $fg); el = $k }
     } catch {}

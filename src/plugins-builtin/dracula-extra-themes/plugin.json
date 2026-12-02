@@ -3,9 +3,9 @@
   "name": "Dracula Extra Themes",
   "version": "1.0.0",
   "description": "Two extra colour themes: Dracula Soft (dark) and Alucard (light). No code - themes are plain JSON.",
-  "author": "Reva",
+  "author": "lucianland ide",
   "icon": "palette",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "activation": ["onStartup"],
   "permissions": [],
   "contributes": {

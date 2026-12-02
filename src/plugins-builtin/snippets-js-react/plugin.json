@@ -3,10 +3,10 @@
   "name": "JS & React Snippets",
   "version": "1.0.0",
   "description": "Handy JavaScript / TypeScript / React snippets (type rfc, uState, clg ...) and syntax highlighting for .env files.",
-  "author": "Reva",
+  "author": "lucianland ide",
   "icon": "code",
   "main": "index.js",
-  "reva": ">=0.3.0",
+  "ide": ">=0.3.0",
   "activation": ["onStartup"],
   "permissions": [],
   "contributes": {

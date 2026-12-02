@@ -65,11 +65,11 @@
     if (pre) return Object.assign({}, pre[1], { _dark: pre[2] });
     const cs = getComputedStyle(document.documentElement);
     const v = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
-    const bg = v('--bg1', '#15111d'), fg = v('--fg', '#e8e4f1'), accent = v('--accent', '#a78bfa');
-    const bgRGB = rgb(bg, '#15111d'), acRGB = rgb(accent, '#a78bfa');
+    const bg = v('--bg1', '#121418'), fg = v('--fg', '#e7e9ec'), accent = v('--accent', '#3ddc97');
+    const bgRGB = rgb(bg, '#121418'), acRGB = rgb(accent, '#3ddc97');
     const dark = lum(bgRGB) < 0.5;
     return Object.assign({}, dark ? ANSI_DARK : ANSI_LIGHT, {
-      background: hex(bgRGB), foreground: hex(rgb(fg, '#e8e4f1')),
+      background: hex(bgRGB), foreground: hex(rgb(fg, '#e7e9ec')),
       cursor: hex(acRGB), cursorAccent: hex(bgRGB),
       selectionBackground: hex(acRGB) + (dark ? '55' : '44'),
       selectionInactiveBackground: hex(mix(bgRGB, acRGB, 0.25)),

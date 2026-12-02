@@ -1,9 +1,9 @@
 {
-  "name": "hyper-ide",
-  "productName": "hyper-ide",
+  "name": "lucianland-ide",
+  "productName": "lucianland ide",
   "version": "0.9.0",
-  "description": "hyper-ide - a desktop IDE for CLI coding agents (Claude Code, Codex, OpenCode and custom agents) with an editor, real terminal, browser preview and local voice input.",
-  "author": "hyper-ide contributors",
+  "description": "lucianland ide - a desktop IDE for CLI coding agents (Claude Code, Codex, OpenCode and custom agents) with an editor, real terminal, browser preview and local voice input.",
+  "author": "lucianland",
   "license": "MIT",
   "private": true,
   "main": "src/main.js",
@@ -37,7 +37,8 @@
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win zip && node scripts/build-setup.js",
     "setup": "node scripts/build-setup.js",
-    "zip:source": "node scripts/zip-source.js"
+    "zip:source": "node scripts/zip-source.js",
+    "brand": "node scripts/gen-brand.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -58,9 +59,9 @@
     "electron-builder": "^26.15.3"
   },
   "build": {
-    "appId": "com.hyperide.ide",
-    "productName": "hyper-ide",
-    "copyright": "Copyright (c) 2026 hyper-ide contributors",
+    "appId": "com.lucianland.ide",
+    "productName": "lucianland ide",
+    "copyright": "Copyright (c) 2026 lucianland",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -100,7 +101,7 @@
         { "target": "zip", "arch": ["x64"] }
       ],
       "signAndEditExecutable": true,
-      "artifactName": "hyper-${version}-portable.${ext}"
+      "artifactName": "lucianland-ide-${version}-portable.${ext}"
     }
 
   }
